@@ -2,7 +2,11 @@
 import { ACTS } from './content.js';
 let ac, out, mus, fx, nz, on = true, next = 0, step = 0;
 export const A = { act: 0, heat: 0, boss: false, low: false };
+// Asleep means silent: the whole audio clock stops, so nothing plays or queues up until the player is back
+let asleep = false;
+export function sleep(v) { asleep = v; if (!ac) return; (v ? ac.suspend() : ac.resume()).then(() => { if (asleep !== v) sleep(asleep); }).catch(() => {}); }
 export function start() {
+  if (asleep) return;
   if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
   const K = window.AudioContext || window.webkitAudioContext; if (!K) return;
   ac = new K(); out = ac.createDynamicsCompressor(); const m = ac.createGain(); m.gain.value = on ? .8 : 0; A.master = m; out.connect(m); m.connect(ac.destination);
@@ -17,7 +21,7 @@ const hz = n => 440 * 2 ** ((n - 69) / 12);
 function tone(t, f, len, vol, type = 'triangle', f2, bus = fx) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + .02); }
 function noise(t, len, vol, f, q = 1, type = 'bandpass', f2, bus = fx) { if (!ac) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nz; b.type = type; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + len); b.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(b); b.connect(g); g.connect(bus); s.start(t, Math.random() * .5); s.stop(t + len); }
 function tick() {
-  if (!ac || ac.state !== 'running') return; if (next < ac.currentTime - .5) next = ac.currentTime;
+  if (!ac || asleep || ac.state !== 'running') return; if (next < ac.currentTime - .5) next = ac.currentTime;
   while (next < ac.currentTime + .15) {
     const a = ACTS[A.act], S = a.scale, h = A.heat, i = step % 16, bar = step >> 4, len = 60 / (A.boss ? 138 : 122) / 4, r = a.root + [0, 0, S[3] - 12, S[1]][(bar >> 1) % 4];
     if (h >= 0) {

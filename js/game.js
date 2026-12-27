@@ -2,7 +2,7 @@
 import { ACTS, FOES, GIFTS, CATS, MEMORIES, LANTERNS, TRANCE, TABLETS, INTRO, DEATHS, ENDINGS } from './content.js';
 import { genFloor, rng, hash } from './dungeon.js';
 import { THREE, U, DANGER, ripple, setAct, buildCave, buildHero, creature, retire, warm, Shots, Sparks, Motes, Shadows, Marks, Thread, buildShaft, Post } from './gfx.js';
-import { A, start as audioStart, mute, sfx } from './audio.js';
+import { A, start as audioStart, sleep as audioSleep, mute, sfx } from './audio.js';
 
 const $ = id => document.getElementById(id), hyp = Math.hypot, PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, R = Math.random;
 const adiff = (a, b) => { let d = (a - b) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return d; };
@@ -322,7 +322,7 @@ function tick(raw) {
   pollPad();
   if (S.mode === 'play') { let d = raw; if (S.freeze > 0) { S.freeze -= raw; d = 0; } if (S.slow > 0) { S.slow -= raw; d *= .38; } const n = Math.ceil(d * 118); for (let i = 0; i < n && S.mode === 'play'; i++) step(d / n); } // whole frames, split into short steps: no judder at any refresh rate
   else if (S.mode === 'dead') { acc = 0; sparks.step(raw * .3); marks.step(raw * .3); }
-  if (S.mode === 'fall') { S.fallT += raw; if (S.fallT > 1.05 && !S.built) { S.built = true; build(); hud(false); } if (S.fallT > 1.75) { play(); } }
+  if (S.mode === 'fall') { S.fallT += raw; if (S.fallT > 1.05 && !S.built) { S.built = true; build(); hud(false); } if (S.fallT > 1.75) { play(); if (away) pause(); } }
   S.hurt = Math.max(0, S.hurt - raw * 3.2); S.pulse = Math.max(0, S.pulse - raw * 2.2); S.shake = Math.max(0, S.shake - raw * 2.1); }
 function draw(raw) {
   U.uT.value += raw; cave?.userData.grow(raw); U.uCalm.value = PRO.calm ? .25 : 1; const o = post.o; o.uT.value = U.uT.value % 100; const calm = PRO.calm ? .3 : 1, low = P && S.mode === 'play' && P.hp <= 1 ? 1 : 0;
@@ -401,7 +401,14 @@ function guide(back) { const t = coarseNow(), n = P && run && S.mode !== 'title'
   <h3>Colors</h3><dl class="how"><dt style="color:#ffc93a">Yellow</dt><dd>Your strikes and shots.</dd><dt style="color:#ff5a3c">Red</dt><dd>Their shots.</dd><dt>Trails</dt><dd>Amber is aiming, red is building, and white is locked. Dash on white.</dd><dt>Gifts</dt><dd>Each kind has its own color at every level: ${Object.entries(CATS).filter(([k]) => k !== 'memory').map(([, c]) => `<b style="color:${c[1] === '#8a5cf5' ? '#b79bff' : c[1] === '#d92f55' ? '#ff6b8a' : c[1]}">${c[0]}</b>`).join(', ')}.</dd></dl><div class="acts"><button class="main" id="nx">${back ? 'Back' : 'Close'}</button></div>`, 1); $('nx').onclick = back || hide; }
 $('how').onclick = () => guide();
 $('opts').onclick = () => { const om = () => PRO.omen ? `Omen ${PRO.omen}` : 'None'; show(`<h2>Settings</h2><p class="lead">This game has bright, moving patterns and flashes. Choose Calm if those bother you.</p>${setHtml()}${PRO.omenMax ? `<button class="set" id="sO"><span>Omen<small>Foes are tougher, quicker, and more numerous, and your score is higher.</small></span><b>${om()}</b></button>` : ''}<div class="acts"><button class="main" id="nx">Close</button></div>`, 1); bindSet(); if ($('sO')) $('sO').onclick = () => { PRO.omen = (PRO.omen + 1) % (PRO.omenMax + 1); save(); $('sO').lastElementChild.textContent = om(); }; $('nx').onclick = hide; };
-$('pause').onclick = pause; document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+$('pause').onclick = pause; 
+// Away: minimised, another tab, locked phone, or another window in front. Pause, go silent, and stop drawing when hidden
+let away = false;
+function leave() { away = true; IN.keys.clear(); setDir(0, 0); IN.strike = 0; pause(); audioSleep(true); if (document.hidden) gl.setAnimationLoop(null); }
+function back() { if (document.hidden) return; if (away) { away = false; gl.setAnimationLoop(frame); } audioSleep(false); }
+document.addEventListener('visibilitychange', () => document.hidden ? leave() : back());
+document.addEventListener('freeze', leave); addEventListener('pagehide', leave); addEventListener('pageshow', back); addEventListener('blur', leave); addEventListener('focus', back);
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, back, true); // a tap or key always wakes it, even where focus events are missed
 
 /* ---------- input: everything lands in IN, presses are buffered 150 ms ---------- */
 const IN = { x: 0, z: 0, len: 0, strike: 0, mouse: false, mx: 0, my: 0, keys: new Set(), sp: 0 }; let touchMode = coarse; const coarseNow = () => touchMode;
@@ -412,7 +419,7 @@ const KEY = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], 
 function dir() { let x = 0, z = 0; for (const k of IN.keys) if (KEY[k]) { x += KEY[k][0]; z += KEY[k][1]; } const l = hyp(x, z); setDir(l ? x / l : 0, l ? z / l : 0); } const setDir = (x, z) => { IN.x = x; IN.z = z; IN.len = hyp(x, z); };
 addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey) return; const c = e.code; if (c === 'Escape' || c === 'KeyP') { if (S.mode === 'play') pause(); else if ($('nx') && !$('veil').hidden && S.mode === 'card') $('nx').click(); return; }
   if (S.mode === 'card' && /^Digit[1-3]$/.test(c)) { $('card').querySelectorAll('.gift')[c[5] - 1]?.click(); return; } if (S.mode !== 'play') return; setTouch(false); if (KEY[c]) { IN.keys.add(c); dir(); } else if (c === 'KeyJ' || c === 'KeyX') { IN.mouse = false; IN.strike = 1; press('bS'); } else if (c === 'Space' || c === 'ShiftLeft' || c === 'KeyK') press('bD'); else if (c === 'KeyE' || c === 'KeyL') press('bF'); else return; e.preventDefault(); });
-addEventListener('keyup', e => { if (IN.keys.delete(e.code)) dir(); if (e.code === 'KeyJ' || e.code === 'KeyX') IN.strike = 0; }); addEventListener('blur', () => { IN.keys.clear(); setDir(0, 0); IN.strike = 0; pause(); });
+addEventListener('keyup', e => { if (IN.keys.delete(e.code)) dir(); if (e.code === 'KeyJ' || e.code === 'KeyX') IN.strike = 0; });
 const ray = new THREE.Raycaster(), pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v2 = new THREE.Vector2(), hitP = new THREE.Vector3(); const groundAt = (x, y) => { ray.setFromCamera(v2.set(x / W * 2 - 1, 1 - y / H * 2), cam); ray.ray.intersectPlane(pl, hitP); return hitP; };
 let sid = null, ox = 0, oy = 0; const stick = $('stick');
 canvas.addEventListener('pointerdown', e => { audioStart(); if (S.mode !== 'play') return; if (e.pointerType === 'mouse') { setTouch(false); IN.mouse = true; IN.mx = e.clientX; IN.my = e.clientY; if (e.button === 2) press('bF'); else { IN.strike = 1; press('bS'); } return; }
