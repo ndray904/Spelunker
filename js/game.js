@@ -1,6 +1,7 @@
 // Spelunker: simulation, input, interface. Fixed 120 Hz step so dodges are exact.
 import { ACTS, FOES, GIFTS, CATS, MEMORIES, LANTERNS, TRANCE, TABLETS, INTRO, DEATHS, ENDINGS } from './content.js';
 import { genFloor, rng, hash } from './dungeon.js';
+import { today, clock, shareText } from './daily.js';
 import { THREE, U, DANGER, ripple, setAct, buildCave, buildHero, creature, retire, warm, Shots, Sparks, Motes, Shadows, Marks, Thread, buildShaft, Post } from './gfx.js';
 import { A, start as audioStart, sleep as audioSleep, mute, sfx } from './audio.js';
 
@@ -9,7 +10,7 @@ const adiff = (a, b) => { let d = (a - b) % (2 * PI); if (d > PI) d -= 2 * PI; i
 const LAMP = '#ffc93a', CORAL = '#ff3a22', GOLD = '#ffd27a';
 
 /* ---------- profile: what survives death ---------- */
-const PRO = Object.assign({ frag: 0, best: 0, deep: 0, wins: 0, runs: 0, lantern: 0, auto: false, detail: 'auto', fps: false, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, mute: false, omen: 0, omenMax: 0, taught: 0, ends: [], past: [], echoes: 0 },
+const PRO = Object.assign({ frag: 0, best: 0, deep: 0, wins: 0, runs: 0, lantern: 0, auto: false, detail: 'auto', fps: false, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, mute: false, omen: 0, omenMax: 0, taught: 0, ends: [], past: [], echoes: 0, daily: {}, dBest: 0, dStreak: 0, dTop: 0, dLast: '' },
   (() => { try { return JSON.parse(localStorage.getItem('spelunker') || '{}'); } catch { return {}; } })());
 const save = () => { try { localStorage.setItem('spelunker', JSON.stringify(PRO)); } catch {} };
 const unlocked = i => [true, PRO.deep >= 3, PRO.frag >= 6, PRO.wins > 0][i];
@@ -52,9 +53,11 @@ const wallDist = (x, z, a, max = 24) => { const sx = Math.sin(a), cz = Math.cos(
 
 /* ---------- run ---------- */
 function newRun(seed, daily) {
-  audioStart(); const lan = LANTERNS[PRO.lantern]; PRO.runs++; save();
-  run = { mem: {}, had: LANTERNS.map((_, i) => unlocked(i)), seed, daily, depth: 0, score: 0, kills: 0, gifts: {}, omen: PRO.omen, t: 0, best: 0, pity: 0, cleared: 0, lan: lan.id, frags: 0, r: rng(hash(seed, 'gifts')), taught: PRO.taught };
-  P = { x: 0, z: 0, vx: 0, vz: 0, face: 0, hp: lan.hp, max: lan.hp, dash: 2, dashMax: 2, dashT: 0, dashCd: 0, inv: 0, atk: null, combo: 0, comboT: 0, flare: lan.id === 'sun' ? 100 : 0, tr: 0, grace: 0, feather: 0, dawn: 0, hunger: 0, bS: 0, bD: 0, bF: 0, step: 0 };
+  audioStart(); const lan = LANTERNS[daily ? 0 : PRO.lantern], fx = daily ? daily.twist.fx : {}; PRO.runs++; save();
+  run = { mem: {}, had: LANTERNS.map((_, i) => unlocked(i)), seed, daily, fx, dr: rng(hash(seed, 'drops')), depth: 0, score: 0, kills: 0, gifts: {}, omen: daily ? 0 : PRO.omen, t: 0, best: 0, pity: 0, cleared: 0, lan: lan.id, frags: 0, r: rng(hash(seed, 'gifts')), taught: PRO.taught };
+  P = { x: 0, z: 0, vx: 0, vz: 0, face: 0, hp: fx.hp || lan.hp, max: fx.hp || lan.hp, dash: fx.dash || 2, dashMax: fx.dash || 2, dashT: 0, dashCd: 0, inv: 0, atk: null, combo: 0, comboT: 0, flare: lan.id === 'sun' || fx.full ? 100 : 0, tr: 0, grace: 0, feather: 0, dawn: 0, hunger: 0, bS: 0, bD: 0, bF: 0, step: 0 };
+  if (fx.start) run.r.shuffle(Object.keys(GIFTS)).slice(0, fx.start).forEach(give);
+  if (daily) mark();
   if (lan.id === 'spool') { const k = run.r.pick(Object.keys(GIFTS)); give(k); }
   if (!PRO.runs || PRO.runs === 1) return intro(0); fall(); }
 function intro(i) { S.mode = 'card'; hud(false); $('title').hidden = true; show(`<p class="ins">${INTRO[i]}</p><div class="acts"><button class="main" id="nx">${i < 2 ? 'Go on' : 'Let go'}</button></div>`, false); $('nx').onclick = () => { sfx.tap(); i < 2 ? intro(i + 1) : fall(); }; }
@@ -66,14 +69,15 @@ function clearFloor() { if (cave) { scene.remove(cave); cave.userData.dispose();
 let ghosts = [];
 function killMesh(e) { scene.remove(e.m); retire(e.m); if (e.segs) for (const s of e.segs) { scene.remove(s.m); retire(s.m); } if (e.tele) { e.tele.visible = false; e.tele = null; } }
 function build() {
-  clearFloor(); const d = run.depth; F = genFloor(run.seed, d, kindOf(d)); cave = buildCave(F); scene.add(cave); resize();
+  clearFloor(); const d = run.depth; F = genFloor(run.seed, d, kindOf(d)); if (run.fx.trials) for (const o of F.rooms) if (o.type === 'fight') o.type = 'elite';
+  cave = buildCave(F); scene.add(cave); resize();
   const s = F.rooms[0]; if (F.kind === 'boss') for (const k of [-2, 2]) thing('flame', s.x + k, s.y, s); P.x = s.x; P.z = s.y; P.vx = P.vz = 0; P.atk = null; P.dashT = 0; P.inv = 1; P.dash = P.dashMax; ghosts = []; run.slack = !!run.mem.slack; s.state = 2; thread.reset(P.x, P.z);
   camP.set(P.x, 0, P.z); run.rs = rng(hash(run.seed, d, 'spawn')); lampTo = 7; U.uLamp.value = 2;
   for (const o of F.rooms) { if (o.type === 'shrine') thing('altar', o.x, o.y, o); if (o.type === 'tablet') thing('stele', o.x, o.y - 1, o);
     if (o.type === 'bottom') { const t = thing('mirror', o.x, o.y - 2, o); t.mesh.scale.setScalar(1.18); t.mesh.rotation.y = PI; } }
   U.uCell.value.set(F.kind === 'boss' ? 24 : 20, F.kind === 'boss' ? 20 : 18); reveal(s); const a = ACTS[U.uAct.value];
-  cam.position.set(P.x, 20, P.z + 10); cam.lookAt(P.x, 0, P.z); cam.updateMatrixWorld(); warm(gl, scene, cam, post.main, [...new Set([...a.foes, 'mirror', 'pick', 'altar', 'stele', 'flame', 'bat', ...(F.kind === 'boss' ? [a.boss, 'shade', ...(a.boss === 'apep' ? ['apepseg'] : [])] : [])])], marks, shots, P); hud(true); drawHud(true);
-  if (F.kind === 'boss') say(FOES[a.boss].name, FOES[a.boss].sub); else if (F.kind === 'bottom') say('The bottom', 'The rope ends here. Or it starts here.'); else say(a.name, d % 3 ? a.line2 : a.line);
+  cam.position.set(P.x, 20, P.z + 10); cam.lookAt(P.x, 0, P.z); cam.updateMatrixWorld(); warm(gl, scene, cam, post.main, [...new Set([...(run.fx.souls ? ACTS.flatMap(q => q.foes) : a.foes), 'mirror', 'pick', 'altar', 'stele', 'flame', 'bat', ...(F.kind === 'boss' ? [a.boss, 'shade', ...(a.boss === 'apep' ? ['apepseg'] : [])] : [])])], marks, shots, P); hud(true); drawHud(true);
+  if (F.kind === 'boss') say(FOES[a.boss].name, FOES[a.boss].sub); else if (F.kind === 'bottom') say('The bottom', 'The rope ends here. Or it starts here.'); else if (run.daily && !d) say(run.daily.twist.name, run.daily.practice ? 'Practice. This one does not count.' : 'This is the one that counts.'); else say(a.name, d % 3 ? a.line2 : a.line);
 }
 const thing = (k, x, z, room) => { const mesh = creature(k); mesh.position.set(x, 0, z); scene.add(mesh); const t = { k, x, z, room, mesh, t: 0 }; things.push(t); return t; };
 const reveal = o => cave.userData.reveal(o.x - o.hw - 6, o.y - o.hh - 6, o.x + o.hw + 6, o.y + o.hh + 6, P.x, P.z);
@@ -90,28 +94,29 @@ function lock(o) {
   for (const d of o.doors) { const set = new Set(); for (let k = -1; k <= 1; k++) set.add((d.y + d.dx * k) * F.w + d.x + d.dy * k); seals.push({ set, m: marks.get(6, d.x, d.y, 1.6, .42, d.dx ? PI / 2 : 0, '#fff', 1, { hold: 1, v: 1, y: .5 }) }); }
   if (o.type === 'boss') { o.waves = 0; pend.push({ t: 1, k: ACTS[U.uAct.value].boss, x: o.x, z: o.y - 3, m: marks.get(5, o.x, o.y - 3, 2.4, 2.4, 0, '#fff', 1, { v: 1, hold: 1 }) }); A.boss = true; }
   else if (o.echo) { o.waves = 0; pend.push({ t: 1.1, k: 'echo', x: o.x, z: o.y - 2.5, m: marks.get(5, o.x, o.y - 2.5, 1.6, 1.6, 0, '#fff', 1, { v: 1, hold: 1 }) }); A.boss = true; }
-  else { o.waves = o.type === 'elite' ? 2 : run.depth === 0 && o.dist < 2 ? 0 : 1; wave(o); if (!run.taught) tip(run.cleared ? 'Dash through attacks. Nothing can touch you mid-dash, and a close call feeds your Trance.' : coarseNow() ? 'Drag on the left to move. Hold the pick to strike.' : 'WASD to move. Click or J to strike.', 6); } }
+  else { o.waves = o.type === 'elite' ? (run.fx.trials ? 1 : 2) : run.depth === 0 && o.dist < 2 ? 0 : 1; wave(o); if (!run.taught) tip(run.cleared ? 'Dash through attacks. Nothing can touch you mid-dash, and a close call feeds your Trance.' : coarseNow() ? 'Drag on the left to move. Hold the pick to strike.' : 'WASD to move. Click or J to strike.', 6); } }
 function wave(o) {
-  const r = run.rs, d = run.depth, act = ACTS[U.uAct.value]; let b = 3 + d * .75 + run.omen * .8 + (o.type === 'elite' ? 2 : 0);
-  const pool = d === 0 && o.dist < 2 ? ['shade'] : act.foes.slice(0, d % 3 ? 4 : 2 + (o.dist > 2 || o.type === 'elite' ? 1 : 0)); let n = 0;
-  const count = {}; while (b >= 1 && n++ < 10) { const can = pool.filter(k => FOES[k].cost <= b && !(FOES[k].ai === 'shoot' && (count[k] || 0) >= (d ? 2 : 1))), k = r.pick(can); if (!k) break; b -= FOES[k].cost; count[k] = (count[k] || 0) + 1;
+  const r = run.rs, d = run.depth, act = ACTS[U.uAct.value]; let b = 3 + d * .75 + run.omen * .8 + (o.type === 'elite' ? 2 : 0); b *= run.fx.crowd || 1;
+  const pool = run.fx.souls ? ACTS.flatMap(q => q.foes).filter(k => d || FOES[k].cost < 3) : d === 0 && o.dist < 2 ? ['shade'] : act.foes.slice(0, d % 3 ? 4 : 2 + (o.dist > 2 || o.type === 'elite' ? 1 : 0)); let n = 0;
+  const count = {}; while (b >= 1 && n++ < (run.fx.crowd ? 15 : 10)) { const can = pool.filter(k => FOES[k].cost <= b && !(FOES[k].ai === 'shoot' && (count[k] || 0) >= (d ? 2 : 1))), k = r.pick(can); if (!k) break; b -= FOES[k].cost; count[k] = (count[k] || 0) + 1;
     let x = o.x, z = o.y; for (let i = 0; i < 40; i++) { x = o.x + r.int(-o.hw + 1, o.hw - 1); z = o.y + r.int(-o.hh + 1, o.hh - 1); if (!solid(x, z) && hyp(x - P.x, z - P.z) > 4.2) break; }
     if (solid(x, z)) { x = o.x; z = o.y; }
     pend.push({ t: .75 + n * .07, k, x, z, gild: o.type === 'elite' && n === 1 && o.waves === 0, m: marks.get(5, x, z, .95, .95, 0, '#fff', 1, { v: 1, hold: 1 }) }); } }
 function unlock(o) {
-  o.state = 2; seals.forEach(s => s.m.visible = false); seals = []; sfx.clear(); S.slow = .35; run.cleared++; bul = bul.filter(b => b.mine); drawMap(); ripple(o.x, o.y, .8);
+  o.state = 2; seals.forEach(s => s.m.visible = false); seals = []; sfx.clear(); S.slow = .35; run.cleared++; mark(); bul = bul.filter(b => b.mine); drawMap(); ripple(o.x, o.y, .8);
   const s = rank('seeds'); if (s && run.cleared % (4 - s) === 0) heal(1);
   if (o.echo) { PRO.echoes++; save(); thing('altar', o.x, o.y, o).mem = 1; say('', 'It hands you something, and lets go.'); }
   else if (o.type === 'elite') { thing('altar', o.x, o.y, o); tip('Something was left for you.', 3); }
   else if (o.type === 'well') openWell(o); else if (o.type === 'boss') { heal(2); thing('altar', o.x, o.y + 2, o); openWell({ x: o.x, y: o.y - 3 }); }
-  else if (R() < .22 + run.pity) { run.pity = 0; thing('flame', o.x, o.y, o); } else run.pity += .16;
+  else if (run.dr() < .22 + run.pity) { run.pity = 0; thing('flame', o.x, o.y, o); } else run.pity += .16;
   if (!PRO.taught && run.cleared >= 2) { PRO.taught = run.taught = 1; save(); } }
 function openWell(o) { const t = { k: 'well', x: o.x, z: o.y, mesh: new THREE.Object3D(), t: 0, room: o }; t.mark = marks.get(5, o.x, o.y, 1.7, 1.7, 0, '#fff', 1, { hold: 1, v: 1 }); things.push(t); tip('The well is open. Step in when you are ready.', 4); }
 
 /* ---------- gifts ---------- */
 const rank = k => run.gifts[k] || 0;
 function give(k) { run.gifts[k] = rank(k) + 1; if (k === 'sandals') { P.dashMax++; P.dash = P.dashMax; } if (k === 'dawn') P.dawn = 1; orbs.forEach((o, i) => o.visible = !!rank('torches') && i <= rank('torches')); }
-function offer() { const r = run.r, can = r.shuffle(Object.keys(GIFTS).filter(k => rank(k) < GIFTS[k].max)).slice(0, 3); if (!can.length) { heal(2); return; }
+function offer() { const alt = run.fx.altar; if (alt) { if (alt === 'flame') { P.max = Math.min(14, P.max + 1); heal(1); num('One more flame', P.x, P.z, 1); } else heal(2); sfx.gift(); ripple(P.x, P.z, 1.2); drawHud(true); return; }
+  const r = run.r, can = r.shuffle(Object.keys(GIFTS).filter(k => rank(k) < GIFTS[k].max)).slice(0, 3); if (!can.length) { heal(2); return; }
   S.mode = 'card';
   show(`<h2>Take one.</h2><p class="lead">The dead have no use for these.</p>` + can.map(k => { const g = GIFTS[k], n = rank(k) + 1; return card(k, g.name + (n > 1 ? ' ' + 'I'.repeat(n) : ''), g.cat, `from ${g.who}${g.max > 1 ? `, level ${n} of ${g.max}` : ''}`, g.d(n), g.p); }).join('')); choose(give); }
 const card = (k, name, cat, sub, d, p) => `<button class="gift" data-k="${k}" style="--k:${CATS[cat][1]};--q:${CATS[cat][2]}"><span class="s"><svg viewBox="0 0 24 24"><path d="${p}"/></svg></span><span class="x"><b>${name}</b><em><i>${CATS[cat][0]}</i> ${sub}</em><p>${d}</p></span></button>`;
@@ -124,7 +129,7 @@ const heal = n => { if (P.hp < P.max) { P.hp = Math.min(P.max, P.hp + n); sfx.pi
 /* ---------- combat ---------- */
 const tierOf = () => Math.min(4, P.tr / 20 | 0);
 const trance = n => { const t0 = tierOf(); P.tr = Math.min(100, P.tr + n); const t1 = tierOf(); if (t1 > t0 && S.t - (run.up?.[t1] ?? -99) > 6) { (run.up ||= {})[t1] = S.t; num(TRANCE[t1].name, P.x, P.z - 1, 1); sfx.pick(); ripple(P.x, P.z, .8); } P.grace = 2.6; run.best = Math.max(run.best, tierOf() + 1); };
-const flare = n => { P.flare = Math.min(100, P.flare + n * (1 + .4 * rank('rain')) * (run.lan === 'sun' ? 2 : 1)); };
+const flare = n => { P.flare = Math.min(100, P.flare + n * (1 + .4 * rank('rain')) * (run.lan === 'sun' ? 2 : 1) * (run.fx.flare || 1)); };
 function hit(e, dmg, a, o = {}) {
   if (e.dead) return; let d = dmg * (1 + tierOf() * .12) * (o.part || 1) * (e.boss && run.mem.grudge ? 1.35 : 1); e.hp -= d; e.flash = 1; const big = o.big;
   if (!e.boss) { const k = (o.kb ?? 7) / (e.r * 1.8); e.kx = Math.sin(a) * k; e.kz = Math.cos(a) * k; if ((e.st === 'wind' && big) || (o.strike && e.ai === 'shoot' && (e.st === 'wind' || e.st === 'fire'))) { e.st = 'rest'; e.t = .3; tele(e); } }
@@ -144,11 +149,11 @@ const shake = v => { S.shake = Math.min(1, S.shake + v); };
 function hurt(by) {
   if (P.dashT > 0) { if (!P.slipped) slip(); return false; } if (P.inv > 0 || S.mode !== 'play') return false;
   if (run.slack) { run.slack = false; P.inv = 1.1; S.pulse = .8; sfx.slip(); ripple(P.x, P.z, 1.2); num('Slack', P.x, P.z, 1); return true; }
-  P.hp--; P.inv = 1.1; S.freeze = .1; S.hurt = 1; shake(.7); sfx.hurt(); if (navigator.vibrate) try { navigator.vibrate(50); } catch {}
-  if (!run.mem.calm) P.tr *= rank('ibis') ? .75 : .5; ripple(P.x, P.z, 1); sparks.burst(P.x, 1, P.z, 24, CORAL, 8, .26, .6);
+  P.hp = Math.max(0, P.hp - (run.fx.wound || 1)); P.inv = 1.1; S.freeze = .1; S.hurt = 1; shake(.7); sfx.hurt(); if (navigator.vibrate) try { navigator.vibrate(50); } catch {}
+  if (!run.mem.calm && !run.fx.noFade) P.tr *= rank('ibis') ? .75 : .5; ripple(P.x, P.z, 1); sparks.burst(P.x, 1, P.z, 24, CORAL, 8, .26, .6);
   for (const b of bul) if (!b.mine && hyp(b.x - P.x, b.z - P.z) < 2.5) b.t = 0; drawHud(true);
   if (P.hp <= 0) { if (P.dawn) { P.dawn = 0; P.hp = 3; P.inv = 2.5; blast(6, 60); say('Dawn', 'Khepri rolls it back up.'); drawHud(true); } else dead(by); } return true; }
-function slip() { P.slipped = true; S.slow = .32; trance(14); flare(10); sfx.slip(); S.pulse = Math.max(S.pulse, .55); ripple(P.x, P.z, .9); num('Slip', P.x, P.z, 1); run.score += 20 * (tierOf() + 1); if (rank('feather')) P.feather = 1.5 + .5 * rank('feather'); }
+function slip() { P.slipped = true; S.slow = .32; trance(run.fx.slip ? 28 : 14); if (run.fx.slip) P.dash = Math.min(P.dashMax, P.dash + 1); flare(10); sfx.slip(); S.pulse = Math.max(S.pulse, .55); ripple(P.x, P.z, .9); num('Slip', P.x, P.z, 1); run.score += 20 * (tierOf() + 1); if (rank('feather')) P.feather = 1.5 + .5 * rank('feather'); }
 function blast(r, dmg) { marks.get(3, P.x, P.z, r, r, 0, GOLD, .5); S.pulse = 1; ripple(P.x, P.z, 2); shake(.6); sfx.flare(); S.freeze = .08; sparks.burst(P.x, 1, P.z, 50, GOLD, 13, .3, .7);
   for (const b of bul) if (!b.mine && hyp(b.x - P.x, b.z - P.z) < r + 2) { b.t = 0; sparks.burst(b.x, .8, b.z, 2, '#ff9a7a', 3); }
   for (const e of [...foes]) { const n = near(e, P.x, P.z); if (n.d < r + e.r) { hit(e, dmg, Math.atan2(e.x - P.x, e.z - P.z), { big: 1, kb: 14 }); if (!e.boss) e.stun = 1.1; } } }
@@ -163,12 +168,12 @@ function strike(dashS) {
   const n = dashS ? 2 : P.comboT > 0 ? (P.combo + 1) % 3 : 0, a = aim(), lv = tierOf(), sp = (1 + .14 * rank('paws')) * (lv > 2 ? 1.2 : 1), big = n === 2, far = lv > 1 ? 1.25 : 1; P.combo = n; P.face = a;
   const dur = (big ? .36 : .225) / sp; P.atk = { t: 0, dur, n, a, big, dashS, hits: new Set(), rng: (big ? 2.75 : 2.25) * far, arc: big ? 1.75 : 1.3 }; P.comboT = dur + .42; P.vx = Math.sin(a) * (big ? 9 : 6); P.vz = Math.cos(a) * (big ? 9 : 6);
   const r = P.atk.rng + .15; P.atk.m = marks.get(4, P.x, P.z, r, r, a, LAMP, big ? .3 : .22, { y: .8, dir: n === 1 ? -1 : 1 }); sfx.swing(n);
-  if (run.mem.hand) ghosts.push({ t: .2, x: P.x, z: P.z, a, r: P.atk.rng, arc: P.atk.arc, d: (big ? 9 : 5) * (1 + .2 * rank('twin')), dir: n === 1 ? 1 : -1 });
+  if (run.mem.hand) ghosts.push({ t: .2, x: P.x, z: P.z, a, r: P.atk.rng, arc: P.atk.arc, d: (big ? 9 : 5) * (run.fx.strike || 1) * (1 + .2 * rank('twin')), dir: n === 1 ? 1 : -1 });
   if (big && lv > 3) bul.push({ x: P.x, z: P.z, vx: Math.sin(a) * 19, vz: Math.cos(a) * 19, r: .3, t: .7, mine: 14, pierce: 1, col: ballC, old: .1, hits: new Set() });
   if (big && rank('lyre')) bul.push({ x: P.x, z: P.z, vx: Math.sin(a) * 15, vz: Math.cos(a) * 15, r: .42, t: .8, mine: 16 * rank('lyre'), pierce: 1, col: waveC, old: .1, hits: new Set() }); }
 function stepAtk(dt) { const k = P.atk; k.t += dt; if (k.m) k.m.position.set(P.x, .8, P.z);
   if (k.t < .13) for (const e of [...foes]) { if (e.dead || k.hits.has(e)) continue; const n = near(e, P.x, P.z), a = Math.atan2(n.x - P.x, n.z - P.z); if (n.d > k.rng + e.r || (n.d > e.r + .5 && Math.abs(adiff(a, k.a)) > k.arc)) continue;
-    k.hits.add(e); let d = (k.big ? 18 : 10) * (1 + .2 * rank('twin')) * (k.dashS ? 1.15 : 1); if (P.feather) { d *= P.feather; }
+    k.hits.add(e); let d = (k.big ? 18 : 10) * (run.fx.strike || 1) * (1 + .2 * rank('twin')) * (k.dashS ? 1.15 : 1); if (P.feather) { d *= P.feather; }
     hit(e, d, k.a, { big: k.big, kb: k.big ? 12 : 6, part: n.part, strike: 1 }); trance(3); flare(e.boss ? 3 : 4); S.freeze = Math.max(S.freeze, k.big ? .065 : .035); shake(k.big ? .2 : .08); sfx.hit(run.kills + k.hits.size, k.big);
     if (k.big && rank('gaze') && !e.boss) e.stun = .8 * rank('gaze');
     if (rank('axe')) { const o = foes.filter(f => f !== e && !f.dead).sort((p, q) => hyp(p.x - e.x, p.z - e.z) - hyp(q.x - e.x, q.z - e.z))[0]; if (o && hyp(o.x - e.x, o.z - e.z) < 6) { const L = hyp(o.x - e.x, o.z - e.z) / 2, an = Math.atan2(o.x - e.x, o.z - e.z); marks.get(2, (o.x + e.x) / 2, (o.z + e.z) / 2, .22, L, an, LAMP, .16, { y: 1 }); hit(o, 6 * rank('axe'), an, { kb: 2 }); } } }
@@ -176,7 +181,7 @@ function stepAtk(dt) { const k = P.atk; k.t += dt; if (k.m) k.m.position.set(P.x
 
 function player(dt) {
   P.inv -= dt; P.comboT -= dt; P.bS -= dt; P.bD -= dt; P.bF -= dt; const spd = 7.4 * (1 + .05 * rank('paws') + tierOf() * .015);
-  if (P.grace > 0) P.grace -= dt; else P.tr = Math.max(run.lan === 'bone' ? 42 : 0, P.tr - dt * (cur && cur.state === 1 ? 7 : 4) * (rank('ibis') ? .5 : 1)); if (run.lan === 'bone') P.tr = Math.max(42, P.tr);
+  if (run.fx.noFade) P.grace = 1; if (P.grace > 0) P.grace -= dt; else P.tr = Math.max(run.lan === 'bone' ? 42 : 0, P.tr - dt * (cur && cur.state === 1 ? 7 : 4) * (rank('ibis') ? .5 : 1)); if (run.lan === 'bone') P.tr = Math.max(42, P.tr);
   if (P.dash < P.dashMax) { P.dashCd -= dt * (tierOf() > 2 ? 1.4 : 1); if (P.dashCd <= 0) { P.dash++; P.dashCd = .75; } }
   if (IN.strike || (PRO.auto && coarseNow() && foes.some(e => !e.dead && near(e, P.x, P.z).d < (tierOf() > 1 ? 2.6 : 2.1) + e.r))) P.bS = Math.max(P.bS, .06);
   if (P.bD > 0 && P.dash > 0 && P.dashT <= .03) { P.bD = 0; if (P.dash === P.dashMax) P.dashCd = .75; P.dash--; P.dashT = .19; P.atk = null; P.slipped = false; P.comboT = Math.max(P.comboT, .3); const a = IN.len > .2 ? Math.atan2(IN.x, IN.z) : P.face; P.face = a; P.da = a; sfx.dash(); ripple(P.x, P.z, .45); if (run.mem.step) ghosts.push({ t: .45, x: P.x, z: P.z, r: 2.3, d: 24, burst: 1 }); sparks.burst(P.x, .4, P.z, 8, '#ffe9b8', 4); P.cut = 0; }
@@ -197,13 +202,13 @@ function player(dt) {
 
 /* ---------- foes ---------- */
 function spawn(k, x, z, gild) {
-  const f = FOES[k], m = creature(f.model || k), s = gild ? 1.35 : 1, hp = (k === 'echo' ? f.hp + run.depth * 120 : f.hp) * (f.boss ? 1 : 1 + run.depth * .1) * (1 + run.omen * .14) * (gild ? 2.2 : 1);
+  const f = FOES[k], m = creature(f.model || k), s = gild ? 1.35 : 1, hp = (k === 'echo' ? f.hp + run.depth * 120 : f.hp) * (f.boss ? 1 : (1 + run.depth * .1) * (run.fx.foeHp || 1)) * (1 + run.omen * .14) * (gild ? 2.2 : 1);
   const e = { ...f, k, m, x, z, r: f.r * s, s, hp, max: hp, st: 'idle', t: .3 + R() * .5, a: Math.atan2(P.x - x, P.z - z), kx: 0, kz: 0, flash: 1, stun: 0, seed: R() * 9, gild, age: 0, cd: (f.every || 0) * (.4 + R() * .5) };
   if (gild) m.material.uniforms.uTint.value.set('#ffb52e'); if (f.fly) m.material.uniforms.uFlap.value = f.boss ? 7 : 15; if (!f.boss) m.scale.setScalar(.01); scene.add(m); foes.push(e); sparks.burst(x, .5, z, 12, ACTS[U.uAct.value].cols[1], 4, .3);
   if (f.boss) { boss = e; e.phase = 0; e.n = 0; e.t = 1.1; $('boss').hidden = false; $('boss').firstElementChild.textContent = f.title || cur.echo; if (k === 'echo') { const w = creature('pick'); w.position.set(.33, .7, .2); w.rotation.set(-.35, .75, 0); m.add(w); } drawBoss(); shake(.6); sfx.slam(); ripple(x, z, 1.8); if (k === 'apep') { e.trail = []; e.segs = Array.from({ length: 13 }, (_, i) => { const m = creature('apepseg'); m.scale.setScalar(1 - i * .05); scene.add(m); return { x, z, m }; }); } } return e; }
 const tele = (e, m) => { if (e.tele && e.tele !== m) e.tele.visible = false; e.tele = m || null; };
 const line = (e, a, len, w) => marks.get(0, e.x + Math.sin(a) * len / 2, e.z + Math.cos(a) * len / 2, w, len / 2, a, CORAL, 1, { hold: 1 });
-function shoot(x, z, a, sp, r = .23, o = {}) { if (bul.length < 300) bul.push({ x: x + Math.sin(a) * .5, z: z + Math.cos(a) * .5, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, r, t: 6, col: DANGER, old: 0, ...o }); }
+function shoot(x, z, a, sp, r = .23, o = {}) { sp *= run.fx.shots || 1; if (bul.length < 300) bul.push({ x: x + Math.sin(a) * .5, z: z + Math.cos(a) * .5, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, r, t: 6, col: DANGER, old: 0, ...o }); }
 const ring = (e, n, sp, off = 0, gap = -1, gw = 1.6) => { for (let i = 0; i < n; i++) if (gap < 0 || Math.abs(((i - gap + n + n / 2) % n) - n / 2) > gw) shoot(e.x, e.z, off + i / n * 2 * PI, sp, .23, { by: e.name }); sfx.shoot(); };
 const go = (e, st, t) => { e.st = st; e.t = t; e.t0 = t; };
 const onScreen = e => Math.abs(e.x - camP.x) < .344 * camD * W / H * .94 && Math.abs(e.z - camP.z) < .344 * camD;
@@ -320,7 +325,7 @@ function frame(now) {
   tick(raw); draw(raw); }
 function tick(raw) {
   pollPad();
-  if (S.mode === 'play') { let d = raw; if (S.freeze > 0) { S.freeze -= raw; d = 0; } if (S.slow > 0) { S.slow -= raw; d *= .38; } const n = Math.ceil(d * 118); for (let i = 0; i < n && S.mode === 'play'; i++) step(d / n); } // whole frames, split into short steps: no judder at any refresh rate
+  if (S.mode === 'play') { let d = raw * (run.fx.time || 1); if (S.freeze > 0) { S.freeze -= raw; d = 0; } if (S.slow > 0) { S.slow -= raw; d *= .38; } const n = Math.ceil(d * 118); for (let i = 0; i < n && S.mode === 'play'; i++) step(d / n); } // whole frames, split into short steps: no judder at any refresh rate
   else if (S.mode === 'dead') { acc = 0; sparks.step(raw * .3); marks.step(raw * .3); }
   if (S.mode === 'fall') { S.fallT += raw; if (S.fallT > 1.05 && !S.built) { S.built = true; build(); hud(false); } if (S.fallT > 1.75) { play(); if (away) pause(); } }
   S.hurt = Math.max(0, S.hurt - raw * 3.2); S.pulse = Math.max(0, S.pulse - raw * 2.2); S.shake = Math.max(0, S.shake - raw * 2.1); }
@@ -330,7 +335,7 @@ function draw(raw) {
     const falling = S.mode === 'fall', k = falling ? S.fallT : 0; shaft.u.uFall.value += raw * (falling ? 2 + k * k * 9 : .28); const t = U.uT.value; U.uTrance.value = falling ? .6 : .2; U.uP.value.set(0, 1, 0); U.uLamp.value = 9;
     shaft.piv.rotation.set(Math.sin(t * .7) * .035, 0, Math.sin(t * .9) * .05); shaft.hang.rotation.y = t * .35; o.uH.value = (falling ? 1 : .35) * calm; o.uPulse.value = 0; o.uHurt.value = 0; o.uGray.value = 0; o.uFade.value = falling ? clamp((1.3 - k) * 5, 0, 1) : 1; o.uC.value.set(.5, .5);
     post.render(shaft.scene, shaft.cam, raw); return; }
-  const tr = P.tr / 100; U.uWarp.value += (tr * calm - U.uWarp.value) * Math.min(1, raw * .7); U.uTrance.value += (tr * calm - U.uTrance.value) * Math.min(1, raw * 4); U.uLamp.value += (lampTo * (land ? 1.22 : 1) * (1 + tr * .15) * (low ? .9 + Math.sin(S.t * 6) * .06 : 1) - U.uLamp.value) * Math.min(1, raw * 3); U.uP.value.set(P.x, 1, P.z);
+  const tr = P.tr / 100; U.uWarp.value += (tr * calm - U.uWarp.value) * Math.min(1, raw * .7); U.uTrance.value += (tr * calm - U.uTrance.value) * Math.min(1, raw * 4); U.uLamp.value += (lampTo * (run.fx.lamp || 1) * (land ? 1.22 : 1) * (1 + tr * .15) * (low ? .9 + Math.sin(S.t * 6) * .06 : 1) - U.uLamp.value) * Math.min(1, raw * 3); U.uP.value.set(P.x, 1, P.z);
   hero.position.set(P.x, P.dashT > 0 ? .12 : Math.abs(Math.sin(P.step * 1.5)) * .1, P.z); hero.rotation.y = P.face; const v = hyp(P.vx, P.vz); body.rotation.x = P.dashT > 0 ? .75 : v * .022; body.rotation.z = Math.sin(P.step * 1.5) * .09;
   body.scale.set(P.dashT > 0 ? .8 : 1, P.dashT > 0 ? .9 : 1, P.dashT > 0 ? 1.35 : 1); hero.visible = !(P.inv > .1 && P.dashT <= 0 && S.mode === 'play' && Math.sin(S.t * 45) > .3 && P.hp < P.max); const fl = S.hurt > .75 || (P.dashT > 0 && P.slipped) ? 1 : 0; for (const m of rig.all) m.material.uniforms.uFlash.value = fl;
   const sw = Math.sin(P.step * 1.5) * Math.min(1, v / 5); rig.legs.forEach((l, i) => { l.rotation.x = P.dashT > 0 ? 1 : sw * (i ? -.95 : .95); }); rig.tail.rotation.set(clamp(-.9 + v * .13, -.9, .15) + Math.sin(S.t * 9) * .1, .25 + Math.sin(S.t * 7) * .15, 0); rig.arms.visible = !P.atk; rig.swing.visible = !!P.atk; shade.position.set(P.x, .04, P.z);
@@ -354,7 +359,7 @@ const tip = (t, s) => { $('tip').textContent = t; $('tip').classList.add('on'); 
 const FL = '<svg viewBox="0 0 22 28" class="@"><path d="M11 1c1 6 8 9 8 17a8 8 0 0 1-16 0c0-4 2-6 4-8 0 2 1 3 2 3 2-3 1-8 2-12z"/></svg>'; let hk = {};
 const once = (k, v, f) => { if (hk[k] !== v) { hk[k] = v; f(v); } };
 function drawHud(all) { if (all) hk = {}; const n = tierOf();
-  once('hp', P.hp + '/' + P.max, () => $('hp').innerHTML = Array.from({ length: P.max }, (_, i) => FL.replace('@', i < P.hp ? '' : 'off')).join(''));
+  once('hp', P.hp + '/' + P.max, () => $('hp').style.setProperty('--f', `${Math.min(22, Math.max(170, W * .46) / P.max - 3)}px`) || ($('hp').innerHTML = Array.from({ length: P.max }, (_, i) => FL.replace('@', i < P.hp ? '' : 'off')).join('')));
   once('tr', P.tr | 0, v => $('trb').firstElementChild.style.transform = `scaleX(${v / 100})`); once('sc', run.score + '|' + n, () => { $('trn').innerHTML = `<b>Trance ×${n + 1}</b><span>${run.score.toLocaleString()}</span>`; $('prk').textContent = n ? TRANCE[n].name : ''; });
   once('ds', P.dash + '/' + P.dashMax, () => { $('pips').innerHTML = $('kp').innerHTML = Array.from({ length: P.dashMax }, (_, i) => `<i class="${i < P.dash ? '' : 'off'}"></i>`).join(''); });
   once('fl', P.flare | 0, v => { $('kf').firstElementChild.style.transform = `scaleX(${v / 100})`; $('bF').classList.toggle('full', v >= 100); $('bF').style.background = `conic-gradient(var(--c) ${v * 3.6}deg,#0a061299 0)`; $('bF').firstElementChild.style.stroke = v >= 100 ? '#0a0612' : ''; if (v >= 100 && !run.fl) { run.fl = 1; tip(coarseNow() ? 'Flare is ready. It burns everything near you, bullets too.' : 'Flare is ready: right click or E. It burns bullets too.', 5); } }); if (all) drawMap(); }
@@ -379,25 +384,43 @@ function echo() { // the stones have nothing left to say, so they start giving b
   show(`<p class="lead">The stone is blank. Then a line appears on it, in your handwriting.</p><p class="ins">${who}.</p><p class="lead">Beat your Echo and you take back a Memory, which is stronger than any gift.</p><div class="acts"><button class="main" id="wk">Wake it</button><button class="sub" id="nx">Let it rest, and relight one flame</button></div>`);
   $('nx').onclick = () => { play(); heal(1); flare(40); };
   $('wk').onclick = () => { sfx.slam(); play(); const t = things.find(t => t.k === 'stele' && t.room === cur); if (t) { t.gone = 1; scene.remove(t.mesh); sparks.burst(t.x, 1, t.z, 50, '#bfe9ff', 9, .35, 1, 7); } cur.echo = who; shake(.5); lock(cur); }; }
-function pause() { if (S.mode !== 'play') return; S.mode = 'card'; if (A.lp) A.lp.frequency.value = 500; const g = Object.keys(run.gifts); show(`<h2>Held</h2><p class="lead">Seed ${run.seed}, depth ${run.depth + 1}</p>${g.length ? `<dl class="tab">${g.map(k => `<dt><i style="background:${CATS[GIFTS[k].cat][1]}"></i>${GIFTS[k].name}</dt><dd>${GIFTS[k].max > 1 ? `Level ${rank(k)} of ${GIFTS[k].max}` : GIFTS[k].who}</dd>`).join('')}${Object.keys(run.mem).map(k => `<dt><i style="background:${CATS.memory[1]}"></i>${MEMORIES[k].name}</dt><dd>Memory</dd>`).join('')}</dl>` : ''}${setHtml()}<div class="acts"><button class="main" id="nx">Resume</button><button class="sub" id="hw">How to Play</button><button class="sub" id="qt">Give Up This Run</button></div>`); bindSet(); $('hw').onclick = () => guide(() => { S.mode = 'play'; pause(); }); $('nx').onclick = play; $('qt').onclick = () => { P.hp = 0; dead('the dark, by choice'); }; }
+function pause() { if (S.mode !== 'play') return; S.mode = 'card'; if (A.lp) A.lp.frequency.value = 500; const g = Object.keys(run.gifts); show(`<h2>Held</h2><p class="lead">${run.daily ? `Daily Run, depth ${run.depth + 1} of 9` : `Seed ${run.seed}, depth ${run.depth + 1}`}</p>${run.daily ? `<div class="twist"><h3>${run.daily.twist.name}</h3><p><b class="up">For you</b>${run.daily.twist.good}</p><p><b class="dn">Against you</b>${run.daily.twist.bad}</p></div>` : ''}${g.length ? `<dl class="tab">${g.map(k => `<dt><i style="background:${CATS[GIFTS[k].cat][1]}"></i>${GIFTS[k].name}</dt><dd>${GIFTS[k].max > 1 ? `Level ${rank(k)} of ${GIFTS[k].max}` : GIFTS[k].who}</dd>`).join('')}${Object.keys(run.mem).map(k => `<dt><i style="background:${CATS.memory[1]}"></i>${MEMORIES[k].name}</dt><dd>Memory</dd>`).join('')}</dl>` : ''}${setHtml()}<div class="acts"><button class="main" id="nx">Resume</button><button class="sub" id="hw">How to Play</button><button class="sub" id="qt">Give Up This Run</button></div>`); bindSet(); $('hw').onclick = () => guide(() => { S.mode = 'play'; pause(); }); $('nx').onclick = play; $('qt').onclick = () => { if (run.daily && !run.daily.practice && !$('qt').dataset.sure) { $('qt').dataset.sure = 1; $('qt').textContent = 'Tap again to end your scored attempt.'; return; } P.hp = 0; dead('the dark, by choice'); }; }
 const DN = { auto: 'Auto', high: 'High', low: 'Low' };
 const setHtml = () => `<button class="set" id="sM"><span>Sound</span><b>${PRO.mute ? 'Off' : 'On'}</b></button><button class="set" id="sD"><span>Detail<small>Auto lowers detail if your device slows down.</small></span><b>${DN[PRO.detail]}</b></button><button class="set" id="sF"><span>Frame Rate<small>Shows how smoothly the game is running.</small></span><b>${PRO.fps ? 'Shown' : 'Hidden'}</b></button><button class="set" id="sC"><span>Visual Intensity<small>Calm softens the warping, trails, and shake.</small></span><b>${PRO.calm ? 'Calm' : 'Full'}</b></button>${coarseNow() ? `<button class="set" id="sA"><span>Auto Strike<small>You swing by yourself when a foe is in reach.</small></span><b>${PRO.auto ? 'On' : 'Off'}</b></button>` : ''}`;
 function bindSet() { $('sD').onclick = () => { PRO.detail = { auto: 'high', high: 'low', low: 'auto' }[PRO.detail] || 'auto'; save(); detail(); $('sD').lastElementChild.textContent = DN[PRO.detail]; }; $('sF').onclick = () => { PRO.fps = !PRO.fps; save(); $('fps').textContent = ''; $('sF').lastElementChild.textContent = PRO.fps ? 'Shown' : 'Hidden'; }; $('sM').onclick = () => { PRO.mute = !PRO.mute; mute(PRO.mute); save(); $('sM').lastElementChild.textContent = PRO.mute ? 'Off' : 'On'; }; $('sC').onclick = () => { PRO.calm = !PRO.calm; save(); $('sC').lastElementChild.textContent = PRO.calm ? 'Calm' : 'Full'; }; if ($('sA')) $('sA').onclick = () => { PRO.auto = !PRO.auto; save(); $('sA').lastElementChild.textContent = PRO.auto ? 'On' : 'Off'; }; }
-function record() { const b = run.score > PRO.best; if (b) PRO.best = run.score; PRO.deep = Math.max(PRO.deep, run.depth); save(); return b; }
+function mark(end = {}) { // the counted attempt is saved after every chamber, so closing the app never loses it
+  const d = run.daily; if (!d || d.practice) return; const fresh = !PRO.daily[d.key];
+  if (fresh) { PRO.dStreak = PRO.dLast === d.prev ? PRO.dStreak + 1 : 1; PRO.dLast = d.key; PRO.dTop = Math.max(PRO.dTop, PRO.dStreak); }
+  PRO.daily[d.key] = { key: d.key, twist: d.twist.name, score: run.score, depth: Math.min(9, run.depth + 1), t: Math.round(run.t), ...end };
+  for (const k of Object.keys(PRO.daily).sort().slice(0, -60)) delete PRO.daily[k]; if (end.done && run.score > PRO.dBest) PRO.dBest = run.score; save(); }
+const streakNow = d => PRO.dLast === d.key || PRO.dLast === d.prev ? PRO.dStreak : 0;
+const days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
+function briefing() { // everything about today's rules, before the rope moves
+  const d = today(), e = PRO.daily[d.key], w = d.twist; if (e && !e.done && e.score > PRO.dBest) { PRO.dBest = e.score; save(); }
+  show(`<h2>Daily Run</h2><p class="lead">${d.date}</p><div class="twist"><h3>${w.name}</h3><p><b class="up">For you</b>${w.good}</p><p><b class="dn">Against you</b>${w.bad}</p></div>
+  <h3>Every Daily Run</h3><ul class="rules"><li>You carry the Carbide Lamp${w.fx.hp ? '' : ', with six flames'}. Your own lantern and Omen are set aside.</li><li>Everyone gets the same floors and the same twist today.</li><li><b>Only your first attempt is scored.</b> Giving up ends it. If the game closes, you keep the score from the last chamber you cleared.</li><li>You can practice as often as you like afterward.</li></ul>
+  ${e ? `<h3>Your result today</h3><dl class="tab"><dt>Score</dt><dd>${e.score.toLocaleString()}</dd><dt>${e.won ? 'Finish' : 'Depth'}</dt><dd>${e.won ? 'Reached the bottom' : `${e.depth} of 9`}</dd><dt>${e.done ? (e.won ? 'Time' : 'Ended by') : 'Ended by'}</dt><dd>${e.done ? (e.won ? clock(e.t) : e.by) : 'Leaving early'}</dd></dl>` : ''}
+  <dl class="tab"><dt>Best Daily score</dt><dd>${PRO.dBest ? PRO.dBest.toLocaleString() : 'None yet'}</dd><dt>Streak</dt><dd>${days(streakNow(d))}${PRO.dTop > streakNow(d) ? `, longest ${days(PRO.dTop)}` : ''}</dd><dt>New twist in</dt><dd>${d.left}</dd></dl>
+  <div class="acts"><button class="main" id="gd">${e ? 'Practice' : 'Lower the Rope'}</button>${e ? '<button class="sub" id="cp">Copy Result</button>' : ''}<button class="sub" id="nx">Back</button></div>`, 1);
+  $('nx').onclick = () => { hide(); title(); }; if (e) $('cp').onclick = () => copyResult(d.key);
+  $('gd').onclick = () => { sfx.tap(); const n = today(); if (n.key !== d.key) return briefing(); newRun(d.seed, { ...d, practice: !!e }); }; }
+function copyResult(key) { const t = shareText(PRO.daily[key]), b = $('cp'), fail = () => { if ($('ct')) return; const a = document.createElement('textarea'); a.id = 'ct'; a.readOnly = true; a.rows = 6; a.value = t; a.setAttribute('aria-label', 'Your result, ready to copy'); b.after(a); b.textContent = 'Press and hold to copy.'; a.focus(); a.select(); };
+  try { navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copied'; }, fail); } catch { fail(); } }
+function record() { if (run.daily) { PRO.deep = Math.max(PRO.deep, run.depth); save(); return false; } const b = run.score > PRO.best; if (b) PRO.best = run.score; PRO.deep = Math.max(PRO.deep, run.depth); save(); return b; }
 function dead(by) {
-  S.mode = 'dead'; S.freeze = 0; sfx.die(); say(''); if (!by.includes('choice')) { PRO.past.push({ by, depth: run.depth + 1 }); PRO.past = PRO.past.slice(-20); } const b = record(); sparks.burst(P.x, 1, P.z, 60, '#ffd27a', 9, .3, 2); marks.clear(); hero.visible = true;
+  S.mode = 'dead'; S.freeze = 0; sfx.die(); say(''); if (!by.includes('choice')) { PRO.past.push({ by, depth: run.depth + 1 }); PRO.past = PRO.past.slice(-20); } mark({ done: 1, by }); const b = record(); sparks.burst(P.x, 1, P.z, 60, '#ffd27a', 9, .3, 2); marks.clear(); hero.visible = true;
   setTimeout(() => { if (S.mode !== 'dead') return; hud(false); const m = run.t / 60 | 0, s = String(run.t % 60 | 0).padStart(2, '0'), got = LANTERNS.filter((_, i) => unlocked(i) && !run.had[i]);
-    show(`<h2>${run.depth < 9 ? ACTS[run.depth / 3 | 0].name + ' keeps you.' : 'You let go.'}</h2><p class="lead">${DEATHS[(PRO.runs + run.kills) % DEATHS.length]}</p><dl class="tab"><dt>Ended by</dt><dd>${by}</dd><dt>Depth</dt><dd>${run.depth + 1} of 9</dd><dt>Score</dt><dd>${run.score.toLocaleString()}${b ? ', your best' : ''}</dd><dt>Kills</dt><dd>${run.kills}</dd><dt>Highest trance</dt><dd>×${Math.max(1, run.best)}</dd><dt>Time</dt><dd>${m}:${s}</dd><dt>Inscriptions</dt><dd>${PRO.frag} of ${TABLETS.length}</dd><dt>Seed</dt><dd>${run.seed}</dd></dl>${got.map(l => `<p class="lead" style="color:var(--c)">You found the ${l.name}. Choose it on the title screen.</p>`).join('')}<div class="acts"><button class="main" id="nx">Go down again</button><button class="sub" id="qt">Title</button></div>`, 1);
-    $('nx').onclick = () => { sfx.tap(); newRun(run.daily ? run.seed : freshSeed(), run.daily); }; $('qt').onclick = title; }, 1100); }
+    show(`<h2>${run.depth < 9 ? ACTS[run.depth / 3 | 0].name + ' keeps you.' : 'You let go.'}</h2><p class="lead">${DEATHS[(PRO.runs + run.kills) % DEATHS.length]}</p><dl class="tab"><dt>Ended by</dt><dd>${by}</dd><dt>Depth</dt><dd>${run.depth + 1} of 9</dd><dt>Score</dt><dd>${run.score.toLocaleString()}${b ? ', your best' : ''}</dd><dt>Kills</dt><dd>${run.kills}</dd><dt>Highest trance</dt><dd>×${Math.max(1, run.best)}</dd><dt>Time</dt><dd>${m}:${s}</dd><dt>Inscriptions</dt><dd>${PRO.frag} of ${TABLETS.length}</dd>${run.daily ? `<dt>Daily twist</dt><dd>${run.daily.twist.name}</dd><dt>Attempt</dt><dd>${run.daily.practice ? 'Practice' : 'Scored'}</dd><dt>Streak</dt><dd>${days(PRO.dStreak)}</dd>` : `<dt>Seed</dt><dd>${run.seed}</dd>`}</dl>${got.map(l => `<p class="lead" style="color:var(--c)">You found the ${l.name}. Choose it on the title screen.</p>`).join('')}<div class="acts"><button class="main" id="nx">${run.daily ? 'Practice' : 'Go down again'}</button>${run.daily && !run.daily.practice ? '<button class="sub" id="cp">Copy Result</button>' : ''}<button class="sub" id="qt">Title</button></div>`, 1);
+    $('nx').onclick = () => { sfx.tap(); run.daily ? newRun(run.seed, { ...run.daily, practice: true }) : newRun(freshSeed()); }; $('qt').onclick = title; if ($('cp')) $('cp').onclick = () => copyResult(run.daily.key); }, 1100); }
 function ending() { S.mode = 'card'; const full = PRO.frag >= TABLETS.length; show(`<h2>Someone is here.</h2><p class="lead">They stand with their back to you, holding a rope. Your rope.</p><div class="acts">${Object.entries(ENDINGS).filter(([k]) => k !== 'name' || full).map(([k, e]) => `<button class="main" data-e="${k}">${e.b}</button>`).join('')}</div>${full ? '' : '<p class="lead" style="margin-top:20px">There is something else you could do here, if you could remember it.</p>'}`);
-  for (const b of $('card').querySelectorAll('[data-e]')) b.onclick = () => { const k = b.dataset.e, first = !PRO.wins; sfx.stone(); run.score += 5000 * (1 + run.omen); PRO.wins++; if (!PRO.ends.includes(k)) PRO.ends.push(k); PRO.omenMax = Math.min(8, Math.max(PRO.omenMax, run.omen + 1)); const best = record(); hud(false);
-    show(`<p class="ins">${ENDINGS[k].t}</p><dl class="tab"><dt>Score</dt><dd>${run.score.toLocaleString()}${best ? ', your best' : ''}</dd><dt>Endings seen</dt><dd>${PRO.ends.length} of 3</dd></dl><p class="lead">${first ? 'The Sun Disk is yours. ' : ''}Omen ${PRO.omenMax} is open in Settings. The cave will be less kind.</p><div class="acts"><button class="main" id="nx">Wake on a rope</button></div>`, 1); $('nx').onclick = title; }; }
+  for (const b of $('card').querySelectorAll('[data-e]')) b.onclick = () => { const k = b.dataset.e, first = !PRO.wins; sfx.stone(); run.score += 5000 * (1 + run.omen); PRO.wins++; if (!PRO.ends.includes(k)) PRO.ends.push(k); PRO.omenMax = Math.min(8, Math.max(PRO.omenMax, run.omen + 1)); mark({ done: 1, won: 1 }); const best = record(); hud(false);
+    show(`<p class="ins">${ENDINGS[k].t}</p><dl class="tab"><dt>Score</dt><dd>${run.score.toLocaleString()}${best ? ', your best' : ''}</dd><dt>Endings seen</dt><dd>${PRO.ends.length} of 3</dd>${run.daily ? `<dt>Daily twist</dt><dd>${run.daily.twist.name}</dd><dt>Attempt</dt><dd>${run.daily.practice ? 'Practice' : 'Scored'}</dd>` : ''}</dl><p class="lead">${first ? 'The Sun Disk is yours. ' : ''}${run.daily && !first ? '' : `Omen ${PRO.omenMax} is open in Settings. The cave will be less kind.`}</p><div class="acts"><button class="main" id="nx">Wake on a rope</button>${run.daily && !run.daily.practice ? '<button class="sub" id="cp">Copy Result</button>' : ''}</div>`, 1); $('nx').onclick = title; if ($('cp')) $('cp').onclick = () => copyResult(run.daily.key); }; }
 
-function title() { S.mode = 'title'; clearFloor(); F = null; hide(); hud(false); $('title').hidden = false; setAct(0); css(); A.act = 0; A.heat = 0; A.boss = false; lan(0); $('keys').textContent = coarseNow() ? (PRO.best ? `Best ${PRO.best.toLocaleString()}` : 'This game is best with sound on.') : 'WASD to move, click or J to strike, Space to dash, and E to flare.'; }
-function lan(d) { PRO.lantern = (PRO.lantern + d + 4) % 4; const l = LANTERNS[PRO.lantern], ok = unlocked(PRO.lantern); $('lanN').textContent = l.name; $('lanD').textContent = ok ? l.d : 'Locked. ' + l.need + '.'; $('go').disabled = $('daily').disabled = !ok; $('go').style.opacity = ok ? 1 : .4; save(); }
+function title() { S.mode = 'title'; clearFloor(); F = null; hide(); hud(false); $('title').hidden = false; setAct(0); css(); A.act = 0; A.heat = 0; A.boss = false; lan(0); $('daily').classList.toggle('new', !PRO.daily[today().key]); $('keys').textContent = coarseNow() ? (PRO.best ? `Best ${PRO.best.toLocaleString()}` : 'This game is best with sound on.') : 'WASD to move, click or J to strike, Space to dash, and E to flare.'; }
+function lan(d) { PRO.lantern = (PRO.lantern + d + 4) % 4; const l = LANTERNS[PRO.lantern], ok = unlocked(PRO.lantern); $('lanN').textContent = l.name; $('lanD').textContent = ok ? l.d : 'Locked. ' + l.need + '.'; $('go').disabled = !ok; $('go').style.opacity = ok ? 1 : .4; save(); }
 const freshSeed = () => 1e5 + (R() * 9e5 | 0);
 $('lanP').onclick = () => { sfx.tap(); lan(-1); }; $('lanX').onclick = () => { sfx.tap(); lan(1); };
-$('go').onclick = () => newRun(freshSeed()); $('daily').onclick = () => { const d = new Date(); newRun(+`${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`, true); };
+$('go').onclick = () => newRun(freshSeed()); $('daily').onclick = () => { sfx.tap(); briefing(); };
 $('found').onclick = () => { show(`<h2>Inscriptions</h2><p class="lead">What the cave has let you keep.${PRO.echoes ? ` Echoes laid to rest: ${PRO.echoes}.` : ''}</p><ol class="t">${TABLETS.map((t, i) => i < PRO.frag ? `<li>${t}</li>` : '<li class="no">Not yet found</li>').join('')}</ol><div class="acts"><button class="main" id="nx">Close</button></div>`, 1); $('nx').onclick = hide; };
 function guide(back) { const t = coarseNow(), n = P && run && S.mode !== 'title' ? tierOf() : -1; show(`<h2>How to Play</h2><dl class="how">
   <dt>Move</dt><dd>${t ? 'Drag anywhere on the left.' : 'Use WASD or the arrow keys.'}</dd><dt>Strike</dt><dd>${t ? 'Hold the pick.' : 'Click, or press J.'} Every third strike is a heavy one.</dd><dt>Dash</dt><dd>${t ? 'Tap the arrows.' : 'Press Space.'} Nothing can hurt you mid-dash. Dashing through an attack is a Slip, which slows time and feeds your Trance.</dd><dt>Flare</dt><dd>${t ? 'Tap the sun when it is full.' : 'Right click, or press E, when it is full.'} It burns everything near you, even their shots.</dd></dl>
@@ -445,4 +468,4 @@ let pb = [], padOn = false; function pollPad() { let g = null; try { g = [...(na
 
 mute(PRO.mute); resize(); title(); gl.setAnimationLoop(frame);
 // a small handle for tuning in the console
-window.spelunker = { S, IN, PRO, get P() { return P; }, get run() { return run; }, get F() { return F; }, get foes() { return foes; }, get bul() { return bul; }, get things() { return things; }, get cur() { return cur; }, danger: DANGER, gl, spawn, thread, tick, draw, newRun, give, recall, build, play, solid, stop: () => gl.setAnimationLoop(null), jump: d => { run.depth = d; fall(); } };
+window.spelunker = { S, IN, PRO, get P() { return P; }, get run() { return run; }, get F() { return F; }, get foes() { return foes; }, get bul() { return bul; }, get things() { return things; }, get cur() { return cur; }, danger: DANGER, gl, spawn, thread, tick, draw, newRun, give, recall, offer, briefing, today, build, play, solid, stop: () => gl.setAnimationLoop(null), jump: d => { run.depth = d; fall(); } };

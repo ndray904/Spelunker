@@ -45,7 +45,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
   <div class="foot">
     <div id="lan"><button id="lanP" aria-label="Previous lantern">‹</button><div><b id="lanN"></b><span id="lanD"></span></div><button id="lanX" aria-label="Next lantern">›</button></div>
     <button class="main" id="go">Go down</button>
-    <div class="row"><button class="sub" id="how">How to Play</button><button class="sub" id="daily">Daily Descent</button><button class="sub" id="found">Inscriptions</button><button class="sub" id="opts">Settings</button></div>
+    <div class="row"><button class="sub" id="how">How to Play</button><button class="sub" id="daily">Daily Run</button><button class="sub" id="found">Inscriptions</button><button class="sub" id="opts">Settings</button></div>
     <p id="keys">Loading the cave…</p>
   </div>
 </section>
@@ -54,7 +54,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 #hud{pointer-events:none;display:block;padding-top:calc(10px + var(--t))}
 #hud>*{position:absolute}
 #hp{left:calc(14px + var(--l));top:calc(12px + var(--t));display:flex;gap:3px;max-width:50vw;flex-wrap:wrap}
-#hp svg{width:22px;height:28px;fill:var(--coral);filter:drop-shadow(0 0 5px #ff5a3c)}
+#hp svg{width:var(--f,22px);height:28px;fill:var(--coral);filter:drop-shadow(0 0 5px #ff5a3c)}
 #hp svg.off{fill:#0a0612b0;stroke:#f8ecd270;stroke-width:1.5;filter:none}
 #tr{left:calc(14px + var(--l));top:calc(47px + var(--t));width:min(44vw,220px)}
 #trb{height:7px;background:#0a0612b0;overflow:hidden}#trb i{display:block;height:100%;width:100%;transform-origin:0 0;background:linear-gradient(90deg,var(--a),var(--b),var(--c))}
@@ -125,6 +125,7 @@ body:not(.touch) #tip{bottom:calc(60px + var(--bt))}
 .tab{display:grid;grid-template-columns:1fr auto;gap:2px 20px;margin:0 0 20px;font-size:19px}.tab dt{color:var(--dim)}.tab dd{margin:0;text-align:right;font-weight:700}
 .set{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:56px;width:100%;text-align:left;padding:6px 14px;margin-bottom:8px;background:#1c1230}.set small{display:block;color:var(--dim);font-size:16px;line-height:1.2}.set b{color:var(--c);white-space:nowrap}
 #card h3{font:700 27px/1.1 "Grenze Gotisch",Georgia,serif;margin:18px 0 4px}p.how{margin:0 0 8px;font-size:17px;line-height:1.35}dl.how{display:grid;grid-template-columns:62px 1fr;gap:6px 12px;margin:10px 0;font-size:17px;line-height:1.3}dl.how dt{font-weight:700;color:var(--c)}dl.how dt.on{background:var(--c);color:var(--ink);justify-self:start;align-self:start;padding:0 7px}dl.how dd{margin:0}dl.how.map{grid-template-columns:26px 1fr}dl.how.map dt{line-height:0}
+#daily.new{color:#ffd257}.twist{background:#2a1644;padding:16px 18px 8px;margin:0 0 18px}.twist h3{font-size:32px!important;margin:0 0 10px!important}.twist p{margin:0 0 10px;font-size:19px;line-height:1.3}.twist b{display:block;font-size:16px}.up{color:#6fe39a}.dn{color:#ff7d63}ul.rules{margin:0 0 18px;padding-left:1.2em;font-size:17px;line-height:1.35}ul.rules li{margin-bottom:7px}ul.rules li::marker{color:var(--c)}#ct{width:100%;font:inherit;font-size:16px;color:var(--bone);background:#1c1230;border:0;padding:12px;-webkit-user-select:text;user-select:text}
 ol.t{padding:0 0 0 1.500em;margin:0}ol.t li{margin-bottom:12px;font-size:19px}ol.t li::marker{color:var(--c)}ol.t .no{color:#8d7f9c}
 #flash{position:fixed;inset:0;background:var(--ink);pointer-events:none;opacity:0}
 </style>

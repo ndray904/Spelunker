@@ -29,6 +29,7 @@ Then go to http://localhost:8000. There is no build step. You need an internet c
 | `index.html` | Page, menus, HUD, and styles |
 | `js/content.js` | Worlds, foes, gifts, Memories, lanterns, Trance levels, and story text. Start here to tune balance |
 | `js/dungeon.js` | Seeded floor generation |
+| `js/daily.js` | The Daily Run: twists, schedule, and shareable results |
 | `js/game.js` | Combat, enemy and boss behavior, input, menus, and saving |
 | `js/gfx.js` | Models, shaders, effects, and post-processing |
 | `js/audio.js` | Synthesized music and sound effects |
