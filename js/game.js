@@ -440,4 +440,4 @@ let pb = [], padOn = false; function pollPad() { let g = null; try { g = [...(na
 
 mute(PRO.mute); resize(); title(); gl.setAnimationLoop(frame);
 // a small handle for tuning in the console
-window.spelunker = { S, IN, PRO, get P() { return P; }, get run() { return run; }, get F() { return F; }, get foes() { return foes; }, get bul() { return bul; }, get things() { return things; }, get cur() { return cur; }, danger: DANGER, gl, spawn, tick, draw, newRun, give, recall, build, play, solid, stop: () => gl.setAnimationLoop(null), jump: d => { run.depth = d; fall(); } };
+window.spelunker = { S, IN, PRO, get P() { return P; }, get run() { return run; }, get F() { return F; }, get foes() { return foes; }, get bul() { return bul; }, get things() { return things; }, get cur() { return cur; }, danger: DANGER, gl, spawn, thread, tick, draw, newRun, give, recall, build, play, solid, stop: () => gl.setAnimationLoop(null), jump: d => { run.depth = d; fall(); } };

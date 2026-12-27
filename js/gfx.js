@@ -353,18 +353,21 @@ export class Motes { // dust and spores that drift round the player, all on the 
 export class Shadows { // soft pads under every foe, one draw call
   constructor(scene, n = 48) { this.n = n; const m = this.m = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv*2.-1.; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vUv; void main(){ gl_FragColor=vec4(.01,.003,.02,.62*smoothstep(1.,.35,length(vUv))); }', transparent: true, depthWrite: false }), n); m.frustumCulled = false; m.count = 0; m.renderOrder = 1; scene.add(m); this.o = new THREE.Object3D(); }
   draw(foes) { let i = 0; const o = this.o, put = (x, z, r) => { if (i >= this.n) return; o.position.set(x, .035, z); o.scale.set(r, 1, r); o.updateMatrix(); this.m.setMatrixAt(i++, o.matrix); }; for (const e of foes) { put(e.x, e.z, e.r * (e.boss ? 1.25 : 1.5) * Math.min(1, e.age * 5)); if (e.segs) for (const s of e.segs) put(s.x, s.z, .95); } this.m.count = i; this.m.instanceMatrix.needsUpdate = true; } }
-export class Thread { // the rope you leave behind
-  constructor(scene, n = 900) { this.n = n; this.pts = []; const g = this.g = new THREE.BufferGeometry(); this.a = new Float32Array(n * 6); this.b = new Float32Array(n * 2);
+export class Thread { // the rope you leave behind. When it fills up it is tidied, never cut short
+  constructor(scene, n = 3000) { this.n = n; this.pts = []; const g = this.g = new THREE.BufferGeometry(); this.a = new Float32Array(n * 6); this.b = new Float32Array(n * 2);
     g.setAttribute('position', new THREE.BufferAttribute(this.a, 3)); g.setAttribute('aK', new THREE.BufferAttribute(this.b, 1));
     const ix = []; for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(ix);
     const m = this.m = new THREE.Mesh(g, mat(`attribute float aK; varying float vK; varying vec3 vW; void main(){ vK=aK; vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-      `varying float vK; varying vec3 vW; void main(){ float p=smoothstep(.86,1.,sin(vK*.35-uT*3.)); gl_FragColor=vec4(vec3(1.,.42,.2)*(.32+lamp(vW)*.4+p*1.3),1.); }`, {}, { side: THREE.DoubleSide })); m.frustumCulled = false; scene.add(m); }
-  reset(x, z) { this.pts = [[x, z]]; this.dirty = true; }
-  step(x, z) { const l = this.pts[this.pts.length - 1]; if (!l || Math.hypot(x - l[0], z - l[1]) > .4) { this.pts.push([x, z]); if (this.pts.length > this.n - 1) this.pts.splice(1, 1); this.dirty = true; } this.tail = [x, z]; this.write(); }
+      `varying float vK; varying vec3 vW; uniform float uHead; void main(){ float age=uHead-vK, p=smoothstep(.86,1.,sin(vK*.35-uT*3.)), a=mix(.16,1.,smoothstep(700.,150.,age)); gl_FragColor=vec4(vec3(1.,.42,.2)*(.32+lamp(vW)*.4+p*1.3*a),a); }`, this.u = { uHead: { value: 0 } }, { side: THREE.DoubleSide, transparent: true, depthWrite: false })); m.frustumCulled = false; scene.add(m); }
+  reset(x, z) { this.k = 0; this.pts = [[x, z, 0, 0]]; this.tail = [x, z, 0, 0]; this.dirty = true; this.write(); }
+  step(x, z) { const P = this.pts, l = P[P.length - 1]; if (Math.hypot(x - l[0], z - l[1]) > .4) { this.k++; P.push([x, z, Math.sin(this.k * 1.3) * .08, this.k]); if (P.length > this.n - 2) this.tidy(); } this.tail = [x, z, 0, this.k + 1]; this.write(); }
+  // drop points that sit on a nearly straight run, but never leave a gap wide enough to cut a corner
+  tidy() { for (let tol = .1; this.pts.length > this.n * .6 && tol < 2; tol *= 1.6) { const P = this.pts, out = [P[0]]; for (let i = 1; i < P.length - 1; i++) { const a = out[out.length - 1], p = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; if (l > 2.4 || Math.abs((p[0] - a[0]) * dz - (p[1] - a[1]) * dx) / l > tol) out.push(p); } out.push(P[P.length - 1]); this.pts = out; }
+    if (this.pts.length > this.n * .9) this.pts.splice(0, this.pts.length >> 2); this.dirty = true; }
   write() { const P = this.pts, n = P.length + 1, w = .055, from = this.dirty ? 0 : Math.max(0, n - 3);
-    for (let i = from; i < n; i++) { const c = P[i] || this.tail, a = P[i - 1] || c, b = P[i + 1] || this.tail; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const s = Math.sin(i * 1.3) * .08;
-      this.a.set([c[0] - dz * w + dz * s, .05, c[1] + dx * w - dx * s, c[0] + dz * w + dz * s, .05, c[1] - dx * w - dx * s], i * 6); this.b[i * 2] = this.b[i * 2 + 1] = i; }
-    this.g.attributes.position.needsUpdate = this.g.attributes.aK.needsUpdate = true; this.g.setDrawRange(0, Math.max(0, (n - 1) * 6)); this.dirty = false; } }
+    for (let i = from; i < n; i++) { const c = P[i] || this.tail, a = P[i - 1] || c, b = P[i + 1] || this.tail; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1, s = c[2]; dx /= l; dz /= l; const j = i * 6, A = this.a;
+      A[j] = c[0] - dz * w + dz * s; A[j + 1] = .05; A[j + 2] = c[1] + dx * w - dx * s; A[j + 3] = c[0] + dz * w + dz * s; A[j + 4] = .05; A[j + 5] = c[1] - dx * w - dx * s; this.b[i * 2] = this.b[i * 2 + 1] = c[3]; }
+    const p = this.g.attributes.position, k = this.g.attributes.aK; p.addUpdateRange(from * 6, (n - from) * 6); k.addUpdateRange(from * 2, (n - from) * 2); p.needsUpdate = k.needsUpdate = true; this.g.setDrawRange(0, Math.max(0, (n - 1) * 6)); this.u.uHead.value = this.k; this.dirty = false; } }
 
 /* ---------- the shaft: title screen and the fall between floors ---------- */
 export function buildShaft() {
