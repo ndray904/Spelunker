@@ -1,0 +1,36 @@
+# Spelunker
+
+A top-down 3D roguelike dungeon crawler that runs in the browser, on phones and computers. You are lowered on a rope through the Greek Labyrinth, Maya Xibalba, and the Egyptian Duat, and the cave turns psychedelic wherever your lamp shines.
+
+## Run it
+
+The game uses JavaScript modules, so open it through a local web server instead of double-clicking the file:
+
+```
+python3 -m http.server 8000
+```
+
+Then go to http://localhost:8000. There is no build step. You need an internet connection, because Three.js (0.180.0) loads from jsDelivr and the fonts load from Google Fonts.
+
+## Controls
+
+| Action | Touch | Keyboard and mouse | Gamepad |
+|---|---|---|---|
+| Move | Drag on the left | WASD or arrow keys | Left stick |
+| Strike | Hold the pick | Click or J | X |
+| Dash | Tap the arrows | Space, Shift, or K | A or right bumper |
+| Flare | Tap the sun | Right click, E, or L | Y or right trigger |
+| Pause | Pause button | Esc or P | Start |
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `index.html` | Page, menus, HUD, and styles |
+| `js/content.js` | Worlds, foes, gifts, Memories, lanterns, Trance levels, and story text. Start here to tune balance |
+| `js/dungeon.js` | Seeded floor generation |
+| `js/game.js` | Combat, enemy and boss behavior, input, menus, and saving |
+| `js/gfx.js` | Models, shaders, effects, and post-processing |
+| `js/audio.js` | Synthesized music and sound effects |
+
+Progress is saved in the browser's local storage, so it is not part of this repository.
