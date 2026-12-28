@@ -22,15 +22,19 @@ Then go to http://localhost:8000. There is no build step. You need an internet c
 | Flare | Tap the sun | Right click, E, or L | Y or right trigger |
 | Pause | Pause button | Esc or P | Start |
 
+## The Ascent
+
+An epilogue that opens after the third ending. You climb seven floors back up, leave one gift at each gate, and learn a new move each time. Your climb is saved at the start of every floor. The gifts you leave behind are waiting on the first altars of your next descent.
+
 ## Files
 
 | File | What it holds |
 |---|---|
 | `index.html` | Page, menus, HUD, and styles |
 | `js/content.js` | Worlds, foes, gifts, Memories, lanterns, Trance levels, and story text. Start here to tune balance |
-| `js/dungeon.js` | Seeded floor generation |
+| `js/dungeon.js` | Seeded floor generation, for the descent and the climb |
 | `js/daily.js` | The Daily Run: twists, schedule, and shareable results |
-| `js/game.js` | Combat, enemy and boss behavior, input, menus, and saving |
+| `js/game.js` | Combat, enemy and boss behavior, the Ascent, input, menus, and saving |
 | `js/gfx.js` | Models, shaders, effects, and post-processing |
 | `js/audio.js` | Synthesized music and sound effects |
 

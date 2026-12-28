@@ -1,7 +1,7 @@
 // All sound is synthesised. The score gains layers as trance rises.
 import { ACTS } from './content.js';
 let ac, out, mus, fx, nz, on = true, next = 0, step = 0;
-export const A = { act: 0, heat: 0, boss: false, low: false };
+export const A = { day: false, act: 0, heat: 0, boss: false, low: false };
 // Asleep means silent: the whole audio clock stops, so nothing plays or queues up until the player is back
 let asleep = false;
 export function sleep(v) { asleep = v; if (!ac) return; (v ? ac.suspend() : ac.resume()).then(() => { if (asleep !== v) sleep(asleep); }).catch(() => {}); }
@@ -23,7 +23,7 @@ function noise(t, len, vol, f, q = 1, type = 'bandpass', f2, bus = fx) { if (!ac
 function tick() {
   if (!ac || asleep || ac.state !== 'running') return; if (next < ac.currentTime - .5) next = ac.currentTime;
   while (next < ac.currentTime + .15) {
-    const a = ACTS[A.act], S = a.scale, h = A.heat, i = step % 16, bar = step >> 4, len = 60 / (A.boss ? 138 : 122) / 4, r = a.root + [0, 0, S[3] - 12, S[1]][(bar >> 1) % 4];
+    const a = A.day ? { root: 48, scale: [0, 2, 4, 5, 7, 9, 11] } : ACTS[A.act], S = a.scale, h = A.heat, i = step % 16, bar = step >> 4, len = 60 / (A.boss ? 138 : 122) / 4, r = a.root + [0, 0, S[3] - 12, S[1]][(bar >> 1) % 4];
     if (h >= 0) {
       if (i % 4 === 0 && (h > 0 || i === 0)) tone(next, 120, .22, .75, 'sine', 42, mus);
       if (h > 0 && [0, 3, 6, 10, 11, 14].includes(i)) tone(next, hz(r - 12), len * 1.7, .3, 'sawtooth', 0, mus);
@@ -37,6 +37,7 @@ function tick() {
 }
 const T = () => ac ? ac.currentTime : 0;
 export const sfx = {
+  bird: () => { const t = T(), f = 1900 + Math.random() * 1500, n = 2 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) tone(t + i * .11, f * (1 + (i % 2) * .16), .08, .045, 'sine', f * (.86 + Math.random() * .4)); },
   swing: n => noise(T(), .12, .3, 900 + n * 350, 1.4, 'bandpass', 3200),
   hit: (n, big) => { const t = T(); noise(t, .09, big ? .75 : .5, 1500, .7, 'bandpass', 300); tone(t, big ? 170 : 240, .13, .5, 'square', 55); tone(t, hz(72 + ACTS[A.act].scale[n % 7] + 12 * (n / 7 % 2 | 0)), .16, .16); },
   kill: () => { const t = T(); noise(t, .3, .55, 700, .6, 'lowpass', 90); tone(t, 330, .3, .3, 'sawtooth', 50); },

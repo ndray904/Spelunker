@@ -45,6 +45,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
   <div class="foot">
     <div id="lan"><button id="lanP" aria-label="Previous lantern">‹</button><div><b id="lanN"></b><span id="lanD"></span></div><button id="lanX" aria-label="Next lantern">›</button></div>
     <button class="main" id="go">Go down</button>
+    <button class="sub" id="climb" hidden>The Ascent</button>
     <div class="row"><button class="sub" id="how">How to Play</button><button class="sub" id="daily">Daily Run</button><button class="sub" id="found">Inscriptions</button><button class="sub" id="opts">Settings</button></div>
     <p id="keys">Loading the cave…</p>
   </div>
@@ -68,6 +69,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 #say{left:0;right:0;top:27%;text-align:center;text-shadow:0 2px 14px #000,0 0 3px #000;opacity:0;transition:opacity .5s;padding:0 20px}
 #say.on{opacity:1}#say h2{font-size:clamp(44px,11vw,84px)}#say p{margin:6px 0 0;font-size:20px;font-style:italic}
 @media(max-height:480px){#tip{bottom:calc(20px + var(--bt))!important}#boss{top:auto!important;bottom:calc(12px + var(--bt));width:36vw!important;font-size:18px}#say{top:20%}#say h2{font-size:44px}#say p{font-size:18px}}
+#cut{left:50%;transform:translateX(-50%);top:calc(150px + var(--t));width:min(88vw,620px);margin:0;text-align:center;font-size:clamp(24px,6.2vw,32px);line-height:1.25;text-shadow:0 2px 10px #000,0 0 3px #000;opacity:0;transition:opacity .6s}#cut.on{opacity:1}.land #cut{top:calc(20px + var(--t));width:44vw}
+.day #hp,.day #tr,.day #map,.day #pips,.day #bF,.day #kbar{display:none!important}
+#veil.clear{background:linear-gradient(#0000 35%,#1a1408b8 78%);justify-content:flex-end}#veil.clear #card{margin:0 auto 4vh}#veil.clear .ins{text-shadow:0 2px 12px #000c,0 0 3px #000a}
 #fps{left:calc(14px + var(--l));bottom:calc(6px + var(--bt));font-size:14px;text-shadow:0 1px 3px #000}
 #tip{left:0;right:0;bottom:calc(282px + var(--bt));text-align:center;font-size:19px;text-shadow:0 1px 6px #000,0 0 2px #000;padding:0 20px;opacity:0;transition:opacity .3s}#tip.on{opacity:1}
 body:not(.touch) #tip{bottom:calc(60px + var(--bt))}
@@ -100,6 +104,7 @@ body:not(.touch) #tip{bottom:calc(60px + var(--bt))}
   <div id="boss" hidden><span></span><div><i></i></div></div>
   <div id="say"><h2></h2><p></p></div>
   <div id="tip"></div>
+  <p id="cut"></p>
   <div id="fps"></div>
   <div id="kbar"><div id="kp"></div><span>Dash</span><div id="kf"><i></i></div><span>Flare</span></div>
   <div id="pad" style="inset:0"><div id="zone"></div>

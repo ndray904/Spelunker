@@ -34,10 +34,10 @@ export function genFloor(seed, depth, kind) {
   throw new Error('no valid floor');
 }
 
-function build(r, depth, kind) {
+function build(r, depth, kind, roles, size) {
   // 1. grow a tree of cells
   const cells = [{ gx: 0, gy: 0, links: [] }], at = new Map([['0,0', 0]]);
-  const want = kind === 'floor' ? 7 + Math.min(2, depth >> 1) : 2;
+  const want = size || (kind === 'floor' ? 7 + Math.min(2, depth >> 1) : 2);
   let guard = 0;
   while (cells.length < want && guard++ < 500) {
     const i = kind === 'floor' ? r.int(Math.max(0, cells.length - 4), cells.length - 1) : 0;
@@ -58,6 +58,7 @@ function build(r, depth, kind) {
   while (q.length) { const a = q.shift(); for (const b of rooms[a].links) if (rooms[b].dist < 0) { rooms[b].dist = rooms[a].dist + 1; q.push(b); } }
   Object.assign(rooms[0], { type: 'start', shape: 'round', hw: 4, hh: 4 });
   if (kind === 'boss') Object.assign(rooms[1], { type: 'boss', shape: 'round', hw: 9, hh: 8 });
+  else if (roles) roles(rooms, r);
   else if (kind === 'bottom') Object.assign(rooms[1], { type: 'bottom', shape: 'round', hw: 5, hh: 5 });
   else {
     const far = [...rooms].sort((a, b) => b.dist - a.dist || a.id - b.id);
@@ -110,3 +111,35 @@ export function valid(f) {
   for (let x = 0; x < w; x++) if (grid[x] || grid[(h - 1) * w + x]) return false;
   return f.kind !== 'floor' || rooms.find(o => o.type === 'well').dist >= 2;
 }
+
+// A climbing floor: as long as a descent floor, with the stairs always up the screen, one gate near the start, and one or two stones
+export function genClimb(seed, fl, stones) {
+  for (let n = 0; n < 400; n++) {
+    const f = build(rng(hash(seed, fl, 'climb', n)), 6, 'floor', (rooms, r) => {
+      const up = rooms.filter(o => o.id && o.gy < 0).sort((a, b) => b.dist - a.dist || a.gy - b.gy), well = up[0]; if (!well) return; well.type = 'well';
+      let g = well; while (g.links[0] !== 0) g = rooms[g.links[0]]; if (g === well) return; Object.assign(g, { type: 'gate', shape: 'round', hw: 4, hh: 4 });
+      const rest = r.shuffle(rooms.filter(o => o.id && o.type === 'fight')).sort((a, b) => a.links.length - b.links.length);
+      for (let i = 0; i < stones; i++) Object.assign(rest[i], { type: 'slab', shape: 'round', hw: 5, hh: 5 }); rest[stones].type = 'elite';
+    }, 9 + stones);
+    const well = f.rooms.find(o => o.type === 'well'); if (!well || !f.rooms.some(o => o.type === 'gate') || f.rooms.length < 9 + stones || !valid(f) || well.dist < 3) continue;
+    f.steps = []; for (const o of f.rooms) for (const b of o.links) if (b > o.id) { const p = f.rooms[b], dx = Math.sign(p.x - o.x), dy = Math.sign(p.y - o.y); for (let i = (dx ? o.hw : o.hh) + 1; i < (dx ? Math.abs(p.x - o.x) - p.hw : Math.abs(p.y - o.y) - p.hh); i++) f.steps.push([o.x + dx * i, o.y + dy * i, dx]); }
+    return f;
+  }
+  throw new Error('no climb');
+}
+
+// The top of the climb: a short straight path, one room after another
+export function genTop() {
+  const CX = 24, CY = 20, L = [['start', 'round', 4, 4], ['gate', 'round', 4, 4], ['boss', 'round', 9, 8]];
+  const rooms = L.map(([type, shape, hw, hh], id) => ({ id, gx: 0, gy: -id, type, shape, hw, hh, links: [id - 1, id + 1].filter(i => i >= 0 && i < L.length), doors: [], dist: id, state: 0, x: PAD + CX / 2, y: PAD + (2 - id) * CY + CY / 2 }));
+  const w = CX + PAD * 2, h = 3 * CY + PAD * 2, grid = new Uint8Array(w * h);
+  for (const o of rooms) for (let y = -o.hh; y <= o.hh; y++) for (let x = -o.hw; x <= o.hw; x++) if (SHAPES.round(x, y, o.hw, o.hh) || Math.abs(x) < 2) grid[(o.y + y) * w + o.x + x] = 1;
+  for (let y = rooms[2].y; y <= rooms[0].y; y++) for (let k = -1; k <= 1; k++) grid[y * w + rooms[0].x + k] = 1;
+  for (const o of rooms) for (const b of o.links) { const dy = Math.sign(rooms[b].y - o.y); o.doors.push({ x: o.x, y: o.y + dy * (o.hh + 1), dx: 0, dy, to: b }); }
+  return { w, h, grid, rooms, steps: [], kind: 'top', depth: 6 };
+}
+
+// Out in the open. One round meadow; the well and the tree are solid
+export function genMeadow() { const w = 41, h = 39, cx = 20, cy = 19, grid = new Uint8Array(w * h); for (let y = -9; y <= 9; y++) for (let x = -10; x <= 10; x++) if ((x / 10.4) ** 2 + (y / 9) ** 2 <= 1) grid[(cy + y) * w + cx + x] = 1;
+  for (let y = -4; y <= -2; y++) for (let x = -1; x <= 1; x++) grid[(cy + y) * w + cx + x] = 2; grid[(cy - 3) * w + cx - 6] = 2;
+  return { w, h, grid, cx, cy, steps: [], kind: 'meadow', depth: 6, rooms: [{ id: 0, gx: 0, gy: 0, links: [], doors: [], type: 'start', shape: 'round', x: cx, y: cy + 5, hw: 10, hh: 14, dist: 0, state: 2 }] }; }

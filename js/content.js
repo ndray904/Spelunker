@@ -28,6 +28,8 @@ export const FOES = {
   mummy:   { name: 'the wrapped dead', ai: 'slam', hp: 70, r: .65, sp: 2.1, cost: 3, wind: .75, rest: .8, split: 'bat' },
   asterion:{ name: 'Asterion', title: 'Asterion, who was only a boy', sub: 'He was only a boy.', boss: 1, hp: 950, r: 1.25, sp: 3.2 },
   camazotz:{ name: 'Camazotz', title: 'Camazotz, who takes heads', sub: 'He takes heads.', boss: 1, hp: 1650, r: 1.15, sp: 5, fly: 1 },
+  lost:    { name: 'someone who forgot', model: 'mirror', ai: 'lunge', hp: 34, r: .45, sp: 4.2, cost: 2, wind: .5, reach: 4, dash: 15, rest: .75 },
+  lethe:   { name: 'Lethe', title: 'Lethe, the river you drank from', boss: 1, hp: 6200, r: 1, sp: 3.4, fly: 1 },
   echo:    { name: 'yourself', model: 'mirror', boss: 1, hp: 430, r: .5, sp: 5.2 },
   apep:    { name: 'Apep', title: 'Apep, who swallows the light', sub: 'It swallows the light.', boss: 1, hp: 2900, r: 1.05, sp: 6.2 },
 };
