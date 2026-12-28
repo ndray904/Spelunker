@@ -86,19 +86,20 @@ export const LANTERNS = [
 ];
 
 // Inscriptions are found in order and kept forever, so every run moves the mystery forward.
+// They read both ways: found 1 to 12 going down, carved 12 to 1 going up. Change one only if both meanings survive.
 export const TABLETS = [
   'The rope was already tied to me when I woke. Good knots. My knots.',
-  'Someone above pays out the line. I have called up to them. They never answer, and they never stop.',
-  'Found a lamp on the steps, still warm. It has the same dent as mine.',
+  'Someone is on the other end of the rope. They never answer, and they never let go.',
+  'There is a lamp on the steps, still warm. It has the same dent as mine.',
   'The bull did not charge at first. It looked at my rope, and it backed away.',
   'The walls only move where I shine the light. I think they are trying to be remembered.',
   'There are tally marks beside the well. I counted four hundred and eleven. The last one is in my handwriting.',
-  'The lords asked my name, so I gave it. They laughed, and showed me the others who had given it.',
-  'I followed the rope with my lamp. It goes up, and across, and then it comes back down.',
-  'They weighed my heart and the pan flew up. There was nothing in it. I must have left it below.',
+  'The lords asked my name, so I gave it. They laughed and showed me the others who had given it.',
+  'I followed the rope with my lamp. It goes up, and across, and then it comes back down for me.',
+  'They weighed my heart and the pan flew up. There was nothing in it. I must have left something below.',
   'The serpent does not guard the bottom. It keeps the bottom from getting out.',
-  'I feel tugs on the line now. Two short, one long. That is our signal for "pull me up." It is coming from beneath me.',
-  'There is someone at the bottom, holding a rope. I am going to ask them who is on the other end.',
+  'I feel tugs on the line now: two short, one long. That is our signal for "pull me up." It is coming from below.',
+  'There is someone at the bottom, holding a rope. I know what to say to them now.',
 ];
 
 export const INTRO = [
