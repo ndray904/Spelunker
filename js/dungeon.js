@@ -118,7 +118,7 @@ export function genClimb(seed, fl, stones) {
     const f = build(rng(hash(seed, fl, 'climb', n)), 6, 'floor', (rooms, r) => {
       const up = rooms.filter(o => o.id && o.gy < 0).sort((a, b) => b.dist - a.dist || a.gy - b.gy), well = up[0]; if (!well) return; well.type = 'well';
       let g = well; while (g.links[0] !== 0) g = rooms[g.links[0]]; if (g === well) return; Object.assign(g, { type: 'gate', shape: 'round', hw: 4, hh: 4 });
-      const rest = r.shuffle(rooms.filter(o => o.id && o.type === 'fight')).sort((a, b) => a.links.length - b.links.length);
+      const past = o => { while (o.id && o !== g) o = rooms[o.links[0]]; return o === g; }; const rest = r.shuffle(rooms.filter(o => o.id && o.type === 'fight')).sort((a, b) => past(b) - past(a) || a.links.length - b.links.length); if (!rest[stones] || !past(rest[stones - 1])) { g.type = 'fight'; return; } // every stone comes after the gate
       for (let i = 0; i < stones; i++) Object.assign(rest[i], { type: 'slab', shape: 'round', hw: 5, hh: 5 }); rest[stones].type = 'elite';
     }, 9 + stones);
     const well = f.rooms.find(o => o.type === 'well'); if (!well || !f.rooms.some(o => o.type === 'gate') || f.rooms.length < 9 + stones || !valid(f) || well.dist < 3) continue;
