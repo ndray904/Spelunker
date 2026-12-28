@@ -53,22 +53,22 @@ export const MEMORIES = {
 // max = how many times it can be taken. d(rank) describes what the next copy gives.
 export const GIFTS = {
   thread:  { cat: 'dash', who: 'Ariadne', name: 'Red Thread', max: 3, d: r => `Your dash leaves a thread that cuts for ${14 * r}.`, p: 'M4 18c4-9 6 5 9-4s4-7 7-8M4 18a2 2 0 1 0 .1 0' },
-  sandals: { cat: 'dash', who: 'Hermes', name: 'Stolen Sandals', max: 2, d: () => 'One more dash before you need to rest.', p: 'M4 15h11c3 0 5 1 5 3H4zM7 15V9M11 15c0-5-2-7-6-9 6 0 10 3 10 9' },
+  sandals: { cat: 'dash', who: 'Hermes', name: 'Stolen Sandals', max: 2, d: r => `${r > 1 ? 'Two more dashes' : 'One more dash'} before you need to rest.`, p: 'M4 15h11c3 0 5 1 5 3H4zM7 15V9M11 15c0-5-2-7-6-9 6 0 10 3 10 9' },
   gaze:    { cat: 'strike', who: 'Medusa', name: 'Borrowed Gaze', max: 3, d: r => `Your third strike turns foes to stone for ${(.8 * r).toFixed(1)}s.`, p: 'M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6zM12 9v6M12 3v2M6 4l1 2M18 4l-1 2' },
   torches: { cat: 'ally', who: 'Hekate', name: 'Twin Torches', max: 3, d: r => `${r + 1} flames circle you and burn what they touch.`, p: 'M7 21V11M17 21V11M7 11c-3-3 0-5 0-8 3 3 3 6 0 8zM17 11c-3-3 0-5 0-8 3 3 3 6 0 8z' },
   seeds:   { cat: 'flame', who: 'Persephone', name: 'Six Seeds', max: 3, d: r => r === 3 ? 'Every cleared chamber relights one flame.' : `Every ${r === 1 ? 'third' : 'second'} cleared chamber relights one flame.`, p: 'M12 6c5 0 7 3 7 7a7 7 0 0 1-14 0c0-4 2-7 7-7zM12 6V3M9 3l3 3 3-3M10 12v2M14 12v2M12 15v2' },
   lyre:    { cat: 'strike', who: 'Orpheus', name: 'The Last Song', max: 3, d: r => `Your third strike sends out a note that hits for ${16 * r}.`, p: 'M7 4c-3 6-2 12 5 16 7-4 8-10 5-16M6 7h12M10 7v10M14 7v10' },
   ball:    { cat: 'ally', who: 'Hunahpu', name: 'The Ball Game', max: 3, d: r => `Each kill launches a seeking ball that hits for ${14 * r}.`, p: 'M12 8a5 5 0 1 0 .1 0M4 4l3 3M12 2v3M20 4l-3 3' },
-  twin:    { cat: 'strike', who: 'Xbalanque', name: 'Jaguar Skin', max: 3, d: () => 'Your strikes hit 20% harder.', p: 'M5 5l3 3h8l3-3v9c0 4-3 6-7 6s-7-2-7-6zM9 12h.1M15 12h.1M10 16h4' },
+  twin:    { cat: 'strike', who: 'Xbalanque', name: 'Jaguar Skin', max: 3, d: r => `Your strikes hit ${20 * r}% harder.`, p: 'M5 5l3 3h8l3-3v9c0 4-3 6-7 6s-7-2-7-6zM9 12h.1M15 12h.1M10 16h4' },
   axe:     { cat: 'strike', who: "K'awiil", name: 'Lightning Axe', max: 3, d: r => `Strikes arc to a second foe for ${6 * r}.`, p: 'M13 2L6 13h5l-2 9 9-12h-6z' },
-  rain:    { cat: 'flare', who: 'Ixchel', name: 'Jar of Rain', max: 2, d: () => 'Your Flare charges 40% faster.', p: 'M8 4h8M9 4c0 3-4 4-4 9s3 7 7 7 7-2 7-7-4-6-4-9M9 13v2M12 12v4M15 13v2' },
+  rain:    { cat: 'flare', who: 'Ixchel', name: 'Jar of Rain', max: 2, d: r => `Your Flare charges ${40 * r}% faster.`, p: 'M8 4h8M9 4c0 3-4 4-4 9s3 7 7 7 7-2 7-7-4-6-4-9M9 13v2M12 12v4M15 13v2' },
   feather: { cat: 'dash', who: "Ma'at", name: 'Feather of Truth', max: 3, d: r => `After a slip, your next strike hits ${1.5 + .5 * r} times as hard.`, p: 'M6 21C6 12 9 5 18 3c1 8-3 13-10 13M6 21l8-11' },
   hunger:  { cat: 'flame', who: 'Sekhmet', name: "Lion's Hunger", max: 3, d: r => `Every ${22 - 4 * r} kills relight one flame.`, p: 'M4 8l4-4 4 3 4-3 4 4-2 9-6 4-6-4zM9 12h.1M15 12h.1M10 16l2 1 2-1' },
   dawn:    { cat: 'flame', who: 'Khepri', name: 'Rolled Dawn', max: 1, d: () => 'Once, when your last flame goes out, three relight.', p: 'M12 5a4 4 0 1 0 .1 0M7 21c0-5 2-7 5-7s5 2 5 7zM4 14l4 2M20 14l-4 2M12 14v7' },
   ibis:    { cat: 'trance', who: 'Thoth', name: 'Perfect Count', max: 1, d: () => 'Trance fades half as fast, and a wound costs a quarter of it instead of half.', p: 'M5 5h14M7 5v14h10V5M10 9h4M10 12h4M10 15h2' },
   scale:   { cat: 'strike', who: 'Anubis', name: 'The Other Pan', max: 3, d: r => `Strikes finish any lesser foe below ${10 + 10 * r}% life.`, p: 'M12 3v17M6 20h12M4 7h16M4 7l-2 6h5zM20 7l-3 6h5z' },
-  paws:    { cat: 'strike', who: 'Bastet', name: 'Soft Paws', max: 3, d: () => 'You strike 14% faster and walk 5% faster.', p: 'M12 12c4 0 6 3 6 5s-2 3-3 3-2-1-3-1-2 1-3 1-3-1-3-3 2-5 6-5zM6 9h.1M10 6h.1M14 6h.1M18 9h.1' },
-  barque:  { cat: 'flare', who: 'Ra', name: 'Night Boat', max: 2, d: () => 'Your Flare reaches further and burns half again as hot.', p: 'M3 14c3 6 15 6 18 0M3 14l-1-4M21 14l1-4M5 15h14M12 5a3 3 0 1 0 .1 0' },
+  paws:    { cat: 'strike', who: 'Bastet', name: 'Soft Paws', max: 3, d: r => `You strike ${14 * r}% faster and walk ${5 * r}% faster.`, p: 'M12 12c4 0 6 3 6 5s-2 3-3 3-2-1-3-1-2 1-3 1-3-1-3-3 2-5 6-5zM6 9h.1M10 6h.1M14 6h.1M18 9h.1' },
+  barque:  { cat: 'flare', who: 'Ra', name: 'Night Boat', max: 2, d: r => `Your Flare reaches ${25 * r}% further and burns ${50 * r}% hotter.`, p: 'M3 14c3 6 15 6 18 0M3 14l-1-4M21 14l1-4M5 15h14M12 5a3 3 0 1 0 .1 0' },
 };
 
 // Trance: each level keeps the bonuses below it. Losing a flame costs half your meter.

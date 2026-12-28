@@ -24,7 +24,7 @@ Then go to http://localhost:8000. There is no build step. You need an internet c
 
 ## The Ascent
 
-An epilogue that opens after the third ending. You climb seven floors back up, leave one gift at each gate, and learn a new move each time. Your climb is saved at the start of every floor. The gifts you leave behind are waiting on the first altars of your next descent.
+An epilogue. Each time you say your name at the bottom, you earn one climb back up, carrying up to seven gifts from that run. You leave a gift at each gate, learn a new move, and carve the inscriptions. Your climb is saved at the start of every floor. The gifts you leave wait on the first altars of your next descent, one level stronger.
 
 ## Files
 
