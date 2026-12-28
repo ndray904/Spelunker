@@ -121,12 +121,12 @@ const rank = k => run.gifts[k] || 0;
 function give(k) { run.gifts[k] = rank(k) + 1; if (k === 'sandals') { P.dashMax++; P.dash = P.dashMax; } if (k === 'dawn') P.dawn = 1; orbs.forEach((o, i) => o.visible = !!rank('torches') && i <= rank('torches')); }
 function offer() { const alt = run.fx.altar; if (alt) { if (alt === 'flame') { P.max = Math.min(14, P.max + 1); heal(1); num('One more flame', P.x, P.z, 1); } else heal(2); sfx.gift(); ripple(P.x, P.z, 1.2); drawHud(true); return; }
   const r = run.r, to = {}; let can = r.shuffle(Object.keys(GIFTS).filter(k => rank(k) < GIFTS[k].max)).slice(0, 3);
-  if (run.wait?.length) { // left at a gate on the way up: each one waits a level higher than you left it
-    const q = run.wait.splice(0, 3).map(v => typeof v === 'string' ? [v, 1] : v).filter(([k]) => GIFTS[k] && rank(k) < GIFTS[k].max); for (const [k, n] of q) to[k] = Math.min(GIFTS[k].max, Math.max(n, rank(k)) + 1);
+  if (run.wait?.length) { // left at a gate on the way up: each one waits at the level you left it
+    const q = run.wait.splice(0, 3).map(v => typeof v === 'string' ? [v, 1] : v).filter(([k]) => GIFTS[k] && rank(k) < GIFTS[k].max); for (const [k, n] of q) to[k] = Math.min(GIFTS[k].max, Math.max(n, rank(k) + 1));
     can = [...q.map(v => v[0]), ...can.filter(k => !to[k])].slice(0, 3); PRO.left = null; save(); }
   if (!can.length) { heal(2); return; } const lv = k => to[k] || rank(k) + 1;
   S.mode = 'card';
-  show(`<h2>Take one.</h2><p class="lead">${Object.keys(to).length ? 'You left these here. They have grown.' : 'The dead have no use for these.'}</p>` + can.map(k => { const g = GIFTS[k], n = lv(k); return card(k, g.name + (n > 1 ? ' ' + 'I'.repeat(n) : ''), g.cat, `from ${to[k] ? 'yourself' : g.who}${g.max > 1 ? `, level ${n} of ${g.max}` : ''}`, g.d(n), g.p); }).join('')); choose(k => { for (let i = lv(k) - rank(k); i > 0; i--) give(k); }); }
+  show(`<h2>Take one.</h2><p class="lead">${Object.keys(to).length ? 'They are right where you left them.' : 'The dead have no use for these.'}</p>` + can.map(k => { const g = GIFTS[k], n = lv(k); return card(k, g.name + (n > 1 ? ' ' + 'I'.repeat(n) : ''), g.cat, `from ${to[k] ? 'yourself' : g.who}${g.max > 1 ? `, level ${n} of ${g.max}` : ''}`, g.d(n), g.p); }).join('')); choose(k => { for (let i = lv(k) - rank(k); i > 0; i--) give(k); }); }
 const card = (k, name, cat, sub, d, p) => `<button class="gift" data-k="${k}" style="--k:${CATS[cat][1]};--q:${CATS[cat][2]}"><span class="s"><svg viewBox="0 0 24 24"><path d="${p}"/></svg></span><span class="x"><b>${name}</b><em><i>${CATS[cat][0]}</i> ${sub}</em><p>${d}</p></span></button>`;
 const choose = f => { const at = performance.now(); for (const b of $('card').querySelectorAll('.gift')) b.onclick = () => { if (performance.now() - at < 350) return; f(b.dataset.k); sfx.gift(); ripple(P.x, P.z, 1.4); play(); drawHud(true); }; };
 function recall() { const can = run.r.shuffle(Object.keys(MEMORIES).filter(k => !run.mem[k])).slice(0, 3); if (!can.length) { heal(3); return; } S.mode = 'card';
