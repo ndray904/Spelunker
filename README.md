@@ -22,6 +22,16 @@ Then go to http://localhost:8000. There is no build step. You need an internet c
 | Flare | Tap the sun | Right click, E, or L | Y or right trigger |
 | Pause | Pause button | Esc or P | Start |
 
+## Bosses
+
+Each world ends with one of two bosses. The second one in each world starts appearing after your first win, and a boss you have not met yet comes first. Everyone playing the same Daily Run gets the same three.
+
+| World | First boss | Second boss |
+|---|---|---|
+| The Labyrinth | Asterion | Talos |
+| Xibalba | Camazotz | One Death and Seven Death |
+| The Duat | Apep | Ammit |
+
 ## The Ascent
 
 An epilogue. Each time you say your name at the bottom, you earn one climb back up, carrying up to seven gifts from that run. You leave a gift at each gate, learn a new move, and carve the inscriptions. Your climb is saved at the start of every floor. The gifts you leave wait on the first altars of your next descent, at the level you left them.
