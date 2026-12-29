@@ -4,9 +4,12 @@ let ac, out, mus, fx, nz, on = true, next = 0, step = 0;
 export const A = { day: false, act: 0, heat: 0, boss: false, low: false };
 // Asleep means silent: the whole audio clock stops, so nothing plays or queues up until the player is back
 let asleep = false;
-export function sleep(v) { asleep = v; if (!ac) return; (v ? ac.suspend() : ac.resume()).then(() => { if (asleep !== v) sleep(asleep); }).catch(() => {}); }
+// sound sleeps when the game is out of sight, and when it is muted
+let hush = false; const quiet = () => asleep || hush;
+function settle() { if (!ac) return; const v = quiet(); (v ? ac.suspend() : ac.resume()).then(() => { if (quiet() !== v) settle(); }).catch(() => {}); }
+export function sleep(v) { asleep = v; settle(); }
 export function start() {
-  if (asleep) return;
+  if (quiet()) return;
   if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
   const K = window.AudioContext || window.webkitAudioContext; if (!K) return;
   ac = new K(); out = ac.createDynamicsCompressor(); const m = ac.createGain(); m.gain.value = on ? .8 : 0; A.master = m; out.connect(m); m.connect(ac.destination);
@@ -16,12 +19,12 @@ export function start() {
   nz = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const b = nz.getChannelData(0); for (let i = 0; i < b.length; i++) b[i] = Math.random() * 2 - 1;
   next = ac.currentTime + .1; setInterval(tick, 60);
 }
-export function mute(v) { on = !v; if (A.master) A.master.gain.value = on ? .8 : 0; }
+export function mute(v) { on = !v; hush = !!v; if (A.master) A.master.gain.value = on ? .8 : 0; settle(); }
 const hz = n => 440 * 2 ** ((n - 69) / 12);
-function tone(t, f, len, vol, type = 'triangle', f2, bus = fx) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + .02); }
-function noise(t, len, vol, f, q = 1, type = 'bandpass', f2, bus = fx) { if (!ac) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nz; b.type = type; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + len); b.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(b); b.connect(g); g.connect(bus); s.start(t, Math.random() * .5); s.stop(t + len); }
+function tone(t, f, len, vol, type = 'triangle', f2, bus = fx) { if (!ac || hush) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + .02); }
+function noise(t, len, vol, f, q = 1, type = 'bandpass', f2, bus = fx) { if (!ac || hush) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nz; b.type = type; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + len); b.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(b); b.connect(g); g.connect(bus); s.start(t, Math.random() * .5); s.stop(t + len); }
 function tick() {
-  if (!ac || asleep || ac.state !== 'running') return; if (next < ac.currentTime - .5) next = ac.currentTime;
+  if (!ac || quiet() || ac.state !== 'running') return; if (next < ac.currentTime - .5) next = ac.currentTime;
   while (next < ac.currentTime + .15) {
     const a = A.day ? { root: 48, scale: [0, 2, 4, 5, 7, 9, 11] } : ACTS[A.act], S = a.scale, h = A.heat, i = step % 16, bar = step >> 4, len = 60 / (A.boss ? 138 : 122) / 4, r = a.root + [0, 0, S[3] - 12, S[1]][(bar >> 1) % 4];
     if (h >= 0) {
