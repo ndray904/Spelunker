@@ -34,7 +34,7 @@ Each world ends with one of two bosses. The second one in each world starts appe
 
 ## The Ascent
 
-An epilogue. Each time you say your name at the bottom, you earn one climb back up, carrying up to seven gifts from that run. You leave a gift at each gate, learn a new move, and carve the inscriptions. Your climb is saved at the start of every floor. The gifts you leave wait on the first altars of your next descent, at the level you left them.
+An epilogue. Each time you say your name at the bottom of a regular run, you earn one climb back up, carrying up to seven gifts from that run. You leave a gift at each gate, learn a new move, and carve the inscriptions. Your climb is saved at the start of every floor. The gifts you leave wait on the first altars of your next descent, at the level you left them. Daily Runs end at the bottom.
 
 ## Files
 
