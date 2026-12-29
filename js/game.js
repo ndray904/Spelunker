@@ -178,9 +178,11 @@ function leapTo(tap) { const w = IN.mouse && !coarseNow() ? aim() : IN.len > .3 
   P.lw = 0; if (!best) return false; P.leap = { e: best, t: .3 }; run.leaps = (run.leaps || 0) + 1; sfx.dash(); sfx.slip(); ripple(P.x, P.z, .9); sparks.burst(P.x, .6, P.z, 14, LAMP, 6, .4, .4, 3); return true; }
 function leapStep(dt) { const q = P.leap, n = near(q.e, P.x, P.z), a = Math.atan2(n.x - P.x, n.z - P.z); q.t -= dt; P.face = a; P.inv = Math.max(P.inv, .1); P.vx = Math.sin(a) * 34; P.vz = Math.cos(a) * 34; for (let i = 0; i < 3; i++) sparks.burst(P.x + (R() - .5) * .5, .3 + R() * .9, P.z + (R() - .5) * .5, 1, i ? LAMP : '#ffffff', .5, .5, .42, .3);
   if (q.e.dead || q.t <= 0 || n.d < q.e.r + 1.15) { P.leap = null; P.vx *= .2; P.vz *= .2; P.inv = Math.max(P.inv, .3); ripple(P.x, P.z, 1.2); shake(.12); sparks.burst(n.x, .8, n.z, 16, LAMP, 8, .45, .4, 4); strike(true, q.e.dead ? undefined : a); } }
+// A swing steps you into reach and no further. Bosses can hurt to touch, so it stops short of them
+const TOUCH = .75, room = a => { let g = 9, w = 0; for (const e of foes) if (e.boss && !e.dead && !e.under) for (const q of e.segs ? [e, ...e.segs] : [e]) { const b = Math.atan2(q.x - P.x, q.z - P.z), d = hyp(q.x - P.x, q.z - P.z) - (q === e || e.k === 'lords' ? e.r + .3 : .9); if (Math.abs(adiff(b, a)) < 1.35 && d < g) { g = d; w = b; } } return { g, w }; };
 function strike(dashS, at) {
   const n = dashS || can('both') ? 2 : P.comboT > 0 ? (P.combo + 1) % 3 : 0, a = at ?? aim(), lv = tierOf(), sp = (1 + .14 * rank('paws')) * (lv > 2 ? 1.2 : 1), big = n === 2, far = lv > 1 ? 1.25 : 1; P.combo = n; P.face = a;
-  const dur = (big ? (can('both') ? .27 : .36) : .225) / sp; P.atk = { t: 0, dur, n, a, big, dashS, hits: new Set(), rng: (big ? 2.75 : 2.25) * far, arc: big ? 1.75 : 1.3 }; P.comboT = dur + .42; P.vx = Math.sin(a) * (big ? 9 : 6); P.vz = Math.cos(a) * (big ? 9 : 6);
+  const dur = (big ? (can('both') ? .27 : .36) : .225) / sp; P.atk = { t: 0, dur, n, a, big, dashS, hits: new Set(), rng: (big ? 2.75 : 2.25) * far, arc: big ? 1.75 : 1.3 }; P.comboT = dur + .42; const push = Math.min(big ? 9 : 6, Math.max(0, room(a).g - TOUCH) * 10); P.vx = Math.sin(a) * push; P.vz = Math.cos(a) * push;
   const r = P.atk.rng + .15; P.atk.m = marks.get(4, P.x, P.z, r, r, a, LAMP, big ? .3 : .22, { y: .8, dir: n === 1 ? -1 : 1 }); if (can('both')) { run.sw = -(run.sw || 1); P.atk.m.material.uniforms.uD.value = run.sw; P.atk.flip = run.sw < 0; } sfx.swing(n);
   if (run.mem.hand) ghosts.push({ t: .2, x: P.x, z: P.z, a, r: P.atk.rng, arc: P.atk.arc, d: (big ? 9 : 5) * (run.fx.strike || 1) * (1 + .2 * rank('twin')), dir: n === 1 ? 1 : -1 });
   if (big && lv > 3) bul.push({ x: P.x, z: P.z, vx: Math.sin(a) * 19, vz: Math.cos(a) * 19, r: .3, t: .7, mine: 14, pierce: 1, col: ballC, old: .1, hits: new Set() });
@@ -205,7 +207,7 @@ function player(dt) {
     if (rank('thread') && (P.cut -= dt) <= 0) { P.cut = .035; cuts.push({ x: P.x, z: P.z, t: 1.1 }); }
     if (P.dashT <= 0) { P.inv = Math.max(P.inv, .06); P.vx *= .3; P.vz *= .3; P.lw = .32; if (P.bS > 0) { const tap = P.bS > .065; P.bS = 0; if (!can('leap') || !leapTo(tap)) strike(true); } } }
   else if (P.leap) leapStep(dt);
-  else if (P.atk) { const f = Math.exp(-9 * dt); P.vx = P.vx * f + IN.x * spd * .35 * (1 - f); P.vz = P.vz * f + IN.z * spd * .35 * (1 - f); }
+  else if (P.atk) { const f = Math.exp(-9 * dt); P.vx = P.vx * f + IN.x * spd * .35 * (1 - f); P.vz = P.vz * f + IN.z * spd * .35 * (1 - f); const q = room(P.atk.a); if (q.g < TOUCH) { const v = P.vx * Math.sin(q.w) + P.vz * Math.cos(q.w); if (v > 0) { P.vx -= Math.sin(q.w) * v; P.vz -= Math.cos(q.w) * v; } } } // aiming with the stick should not walk you into it either
   else { const k = 1 - Math.exp(-(IN.len > .1 ? 26 : 20) * dt); P.vx += (IN.x * spd - P.vx) * k; P.vz += (IN.z * spd - P.vz) * k; if (IN.len > .15) P.face += adiff(Math.atan2(IN.x, IN.z), P.face) * Math.min(1, dt * 22); }
   if (P.lw > 0) P.lw -= dt; // a moment after the dash still counts: on a phone one thumb does both
   if (P.bS > 0 && !P.atk && !P.leap && P.dashT <= 0) { const tap = P.bS > .065; P.bS = 0; if (!(P.lw > 0 && can('leap') && leapTo(tap))) strike(); }
@@ -324,8 +326,8 @@ const BOSS = {
     else if (e.st === 'daze') { sp = .5; want = e.a; if (e.t < 0) go(e, 'coil', 2.6); }
     e.a += clamp(adiff(want, e.a), -dt * 4.6, dt * 4.6); const h = move(e, Math.sin(e.a) * sp * dt, Math.cos(e.a) * sp * dt, e.r);
     if (e.st === 'go' && (h || e.t < 0)) { shake(.5); sfx.slam(); ripple(e.x, e.z, 1.3); ring(e, 10 + e.phase * 3, 5.2, R()); if (--e.left > 0) go(e, 'wind', .5); else go(e, 'daze', 1.5); } else if (h) e.a += dt * 3;
-    if (hyp(P.x - e.x, P.z - e.z) < e.r + .25) hurt(e.name); const T = e.trail, l = T[0]; if (!l || hyp(l[0] - e.x, l[1] - e.z) > .14) { T.unshift([e.x, e.z]); if (T.length > 150) T.pop(); }
-    let px = e.x, pz = e.z; e.segs.forEach((s, i) => { const p = T[Math.min(T.length - 1, 8 + i * 7)] || [e.x, e.z]; s.x += (p[0] - s.x) * Math.min(1, dt * 26); s.z += (p[1] - s.z) * Math.min(1, dt * 26); s.m.position.set(s.x, Math.sin(e.age * 3 - i * .6) * .08, s.z); s.m.rotation.y = Math.atan2(px - s.x, pz - s.z); s.m.material.uniforms.uFlash.value = e.flash > .25 ? .5 : 0; px = s.x; pz = s.z; if (hyp(P.x - s.x, P.z - s.z) < .85) hurt(e.name); }); },
+    if (e.st !== 'daze' && hyp(P.x - e.x, P.z - e.z) < e.r + .25) hurt(e.name); const T = e.trail, l = T[0]; if (!l || hyp(l[0] - e.x, l[1] - e.z) > .14) { T.unshift([e.x, e.z]); if (T.length > 150) T.pop(); }
+    let px = e.x, pz = e.z; e.segs.forEach((s, i) => { const p = T[Math.min(T.length - 1, 8 + i * 7)] || [e.x, e.z]; s.x += (p[0] - s.x) * Math.min(1, dt * 26); s.z += (p[1] - s.z) * Math.min(1, dt * 26); s.m.position.set(s.x, Math.sin(e.age * 3 - i * .6) * .08, s.z); s.m.rotation.y = Math.atan2(px - s.x, pz - s.z); s.m.material.uniforms.uFlash.value = e.flash > .25 ? .5 : 0; px = s.x; pz = s.z; if (e.st !== 'daze' && hyp(P.x - s.x, P.z - s.z) < .85) hurt(e.name); }); },
 };
 const pendAt = (k, x, z) => { if (solid(Math.round(x), Math.round(z))) { x = cur.x; z = cur.y; } pend.push({ t: .7, k, x, z, m: marks.get(5, x, z, .95, .95, 0, '#fff', 1, { v: 1, hold: 1 }) }); };
 
