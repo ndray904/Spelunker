@@ -368,6 +368,7 @@ function draw(raw) {
   U.uT.value += raw; cave?.userData.grow(raw); U.uCalm.value = PRO.calm ? .25 : 1; const o = post.o; o.uT.value = U.uT.value % 100; const calm = PRO.calm ? .3 : 1, low = P && S.mode === 'play' && P.hp <= 1 ? 1 : 0;
   if (!F || S.mode === 'title' || (S.mode === 'fall' && !(S.fallT > 1.3)) || (S.mode === 'card' && !hudOn)) {
     const falling = S.mode === 'fall', k = falling ? S.fallT : 0; shaft.u.uFall.value += raw * (falling && run?.asc ? -1 : 1) * (falling ? 2 + k * k * 9 : .28); const t = U.uT.value; U.uTrance.value = falling ? .6 : .2; U.uP.value.set(0, 1, 0); U.uLamp.value = 9;
+    shaft.rope.visible = !(falling && run?.asc); // no rope on the way up, and only then
     shaft.piv.rotation.set(Math.sin(t * .7) * .035, 0, Math.sin(t * .9) * .05); shaft.hang.rotation.y = t * .35; o.uH.value = (falling ? 1 : .35) * calm; o.uPulse.value = 0; o.uHurt.value = 0; o.uGray.value = 0; o.uFade.value = falling ? clamp((1.3 - k) * 5, 0, 1) : 1; o.uC.value.set(.5, .5);
     post.render(shaft.scene, shaft.cam, raw); return; }
   const tr = P.tr / 100; U.uWarp.value += (tr * calm - U.uWarp.value) * Math.min(1, raw * .7); U.uTrance.value += (tr * calm - U.uTrance.value) * Math.min(1, raw * 4); U.uLamp.value += (lampTo * (run.fx.lamp || 1) * (land ? 1.22 : 1) * (1 + tr * .15) * (low ? .9 + Math.sin(S.t * 6) * .06 : 1) - U.uLamp.value) * Math.min(1, raw * 3); U.uP.value.set(P.x, 1, P.z);

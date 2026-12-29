@@ -492,11 +492,11 @@ export function buildShaft() {
           col=c*(shade+line+edge*1.5)*dp*smoothstep(0.,1.2,z)*.9+vec3(1.,.75,.4)*edge*dp*.12*smoothstep(0.,1.,z); hit=1.; } }
       if(hit<.5) col=mix(vec3(.004,.0,.012),cyc(uT*.03)*.16,smoothstep(.02,.2,r))+vec3(1.,.5,.2)*.0;
       float g=exp(-r*r*6.); col+=vec3(1.,.6,.25)*g*.16; gl_FragColor=vec4(col,1.); }`, u, { depthTest: false, depthWrite: false })); bg.frustumCulled = false; bg.renderOrder = -1; scene.add(bg);
-  const hang = new THREE.Group(), rig = buildHero(), pk = rig.pick; pk.position.set(.42, .7, .1); pk.rotation.set(.9, .5, 0); hang.add(rig.g); hang.scale.setScalar(1.25);
+  const hang = new THREE.Group(), rig = buildHero(), pk = rig.pick; pk.position.set(...GRIP.p); pk.rotation.set(...GRIP.r); hang.add(rig.g); hang.scale.setScalar(1.25);
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 14, 6), mat(`varying float vY; void main(){ vY=position.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, `varying float vY; void main(){ gl_FragColor=vec4(vec3(1.,.5,.26)*(.6+.4*sin(vY*42.)),1.); }`)); rope.position.y = 7.7; hang.add(rope);
   const piv = new THREE.Group(); piv.position.y = 14; hang.position.y = -14; piv.add(hang); scene.add(piv);
   cam.position.set(0, 9.5, 5.2); cam.lookAt(0, .5, 0);
-  rope.visible = false; return { scene, cam, u, piv, hang };
+  return { scene, cam, u, piv, hang, rope };
 }
 
 /* ---------- post: bloom, hallucination trails, grade ---------- */
