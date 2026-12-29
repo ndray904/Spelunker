@@ -4,13 +4,13 @@
 export const ACTS = [
   { name: 'The Labyrinth', line: 'Someone built this to keep a child in.', line2: 'The marks on the wall are yours.',
     cols: ['#1a2be0', '#d11fae', '#ffab14'], root: 45, scale: [0, 1, 4, 5, 7, 8, 10],
-    foes: ['shade', 'calf', 'gorgon'], boss: 'asterion' },
+    foes: ['shade', 'calf', 'gorgon'], boss: 'asterion', other: 'talos' },
   { name: 'Xibalba', line: 'The lords of this place enjoy a game.', line2: 'They have already placed their bets.',
     cols: ['#00b894', '#5a1bd6', '#c9f52a'], root: 43, scale: [0, 2, 3, 5, 7, 8, 11],
-    foes: ['bat', 'owl', 'skull', 'knife'], boss: 'camazotz' },
+    foes: ['bat', 'owl', 'skull', 'knife'], boss: 'camazotz', other: 'lords' },
   { name: 'The Duat', line: 'The sun passes through here every night, afraid.', line2: 'The rope has started to hum.',
     cols: ['#0a4dff', '#ffc21a', '#f048c8'], root: 40, scale: [0, 1, 4, 5, 7, 8, 11],
-    foes: ['jackal', 'eye', 'scarab', 'mummy'], boss: 'apep' },
+    foes: ['jackal', 'eye', 'scarab', 'mummy'], boss: 'apep', other: 'ammit' },
 ];
 
 // ai is the behaviour, everything else is tuning. cost is spawn budget.
@@ -31,6 +31,9 @@ export const FOES = {
   lost:    { name: 'someone who forgot', model: 'mirror', ai: 'lunge', hp: 34, r: .45, sp: 4.2, cost: 2, wind: .5, reach: 4, dash: 15, rest: .75 },
   lethe:   { name: 'Lethe', title: 'Lethe, the river you drank from', boss: 1, hp: 6200, r: 1, sp: 3.4, fly: 1 },
   echo:    { name: 'yourself', model: 'mirror', boss: 1, hp: 430, r: .5, sp: 5.2 },
+  talos:   { name: 'Talos', title: 'Talos, who ran hot', sub: 'Bronze all the way through, but for one vein.', boss: 1, hp: 820, r: 1.3, sp: 2.5 },
+  lords:   { name: 'One Death and Seven Death', title: 'One Death and Seven Death', sub: 'They enjoy a joke.', model: 'lord', boss: 1, hp: 1500, r: .95, sp: 4 },
+  ammit:   { name: 'Ammit', title: 'Ammit, who eats the heart', sub: 'She eats what the scales reject.', boss: 1, hp: 2900, r: 1.35, sp: 4.6 },
   apep:    { name: 'Apep', title: 'Apep, who swallows the light', sub: 'It swallows the light.', boss: 1, hp: 2900, r: 1.05, sp: 6.2 },
 };
 
