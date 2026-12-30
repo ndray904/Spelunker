@@ -147,7 +147,7 @@ function hit(e, dmg, a, o = {}) {
   if (e.k === 'talos' && e.st !== 'daze' && facing(e) < 1.75) { dmg *= .1; sfx.clang(); sparks.burst(e.x + Math.sin(e.a) * 1.1, 1.4, e.z + Math.cos(e.a) * 1.1, 8, '#ffe0a0', 9, .2, .3, 3); if (!run.tt && (run.clk = (run.clk || 0) + 1) > 3) { run.tt = 1; tip('Bronze. Get behind him and strike the vein.', 4); } }
   let d = dmg * (1 + tierOf() * .12) * (o.part || 1) * (e.boss && run.mem.grudge ? 1.35 : 1); e.hp -= d; e.flash = 1; const big = o.big;
   if (!e.boss) { const k = (o.kb ?? 7) / (e.r * 1.8); e.kx = Math.sin(a) * k; e.kz = Math.cos(a) * k; if ((e.st === 'wind' && big) || (o.strike && e.ai === 'shoot' && (e.st === 'wind' || e.st === 'fire'))) { e.st = 'rest'; e.t = .3; tele(e); } }
-  if (!e.boss && o.strike && rank('scale') && e.hp < e.max * (.1 + .1 * rank('scale'))) e.hp = 0;
+  if (!e.boss && rank('scale') && e.hp < e.max * (.1 + .1 * rank('scale'))) e.hp = 0;
   num(Math.round(d), e.x, e.z, big); const hx = e.x - Math.sin(a) * e.r * .6, hz = e.z - Math.cos(a) * e.r * .6;
   sparks.burst(hx, 1, hz, big ? 12 : 7, '#fff2cc', 7, .2, .35); if (e.hp <= 0) die(e, a); else if (e.boss) drawBoss(); }
 function die(e, a) {

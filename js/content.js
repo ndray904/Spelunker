@@ -73,7 +73,7 @@ export const GIFTS = {
   hunger:  { cat: 'flame', who: 'Sekhmet', name: "Lion's Hunger", max: 3, d: r => `Every ${22 - 4 * r} kills relight one flame.`, p: 'M4 8l4-4 4 3 4-3 4 4-2 9-6 4-6-4zM9 12h.1M15 12h.1M10 16l2 1 2-1' },
   dawn:    { cat: 'flame', who: 'Khepri', name: 'Rolled Dawn', max: 1, d: () => 'Once, when your last flame goes out, three relight.', p: 'M12 5a4 4 0 1 0 .1 0M7 21c0-5 2-7 5-7s5 2 5 7zM4 14l4 2M20 14l-4 2M12 14v7' },
   ibis:    { cat: 'trance', who: 'Thoth', name: 'Perfect Count', max: 1, d: () => 'Trance fades half as fast, and a wound costs a quarter of it instead of half.', p: 'M5 5h14M7 5v14h10V5M10 9h4M10 12h4M10 15h2' },
-  scale:   { cat: 'strike', who: 'Anubis', name: 'The Other Pan', max: 3, d: r => `Strikes finish any lesser foe below ${10 + 10 * r}% life.`, p: 'M12 3v17M6 20h12M4 7h16M4 7l-2 6h5zM20 7l-3 6h5z' },
+  scale:   { cat: 'strike', who: 'Anubis', name: 'The Other Pan', max: 3, d: r => `Any harm you do finishes a lesser foe below ${10 + 10 * r}% life.`, p: 'M12 3v17M6 20h12M4 7h16M4 7l-2 6h5zM20 7l-3 6h5z' },
   paws:    { cat: 'strike', who: 'Bastet', name: 'Soft Paws', max: 3, d: r => `You strike ${14 * r}% faster and walk ${5 * r}% faster.`, p: 'M12 12c4 0 6 3 6 5s-2 3-3 3-2-1-3-1-2 1-3 1-3-1-3-3 2-5 6-5zM6 9h.1M10 6h.1M14 6h.1M18 9h.1' },
   barque:  { cat: 'flare', who: 'Ra', name: 'Night Boat', max: 2, d: r => `Your Flare reaches ${25 * r}% further and burns ${50 * r}% hotter.`, p: 'M3 14c3 6 15 6 18 0M3 14l-1-4M21 14l1-4M5 15h14M12 5a3 3 0 1 0 .1 0' },
 };
