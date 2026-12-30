@@ -4,13 +4,13 @@
 export const ACTS = [
   { name: 'The Labyrinth', line: 'Someone built this to keep a child in.', line2: 'The marks on the wall are yours.',
     cols: ['#1a2be0', '#d11fae', '#ffab14'], root: 45, scale: [0, 1, 4, 5, 7, 8, 10],
-    foes: ['shade', 'calf', 'gorgon'], boss: 'asterion', other: 'talos' },
+    foes: ['shade', 'calf', 'gorgon'], boss: 'asterion', others: ['talos', 'ariadne'] },
   { name: 'Xibalba', line: 'The lords of this place enjoy a game.', line2: 'They have already placed their bets.',
     cols: ['#00b894', '#5a1bd6', '#c9f52a'], root: 43, scale: [0, 2, 3, 5, 7, 8, 11],
-    foes: ['bat', 'owl', 'skull', 'knife'], boss: 'camazotz', other: 'lords' },
+    foes: ['bat', 'owl', 'skull', 'knife'], boss: 'camazotz', others: ['lords', 'macaw'] },
   { name: 'The Duat', line: 'The sun passes through here every night, afraid.', line2: 'The rope has started to hum.',
     cols: ['#0a4dff', '#ffc21a', '#f048c8'], root: 40, scale: [0, 1, 4, 5, 7, 8, 11],
-    foes: ['jackal', 'eye', 'scarab', 'mummy'], boss: 'apep', other: 'ammit' },
+    foes: ['jackal', 'eye', 'scarab', 'mummy'], boss: 'apep', others: ['ammit', 'ferryman'] },
 ];
 
 // ai is the behaviour, everything else is tuning. cost is spawn budget.
@@ -33,6 +33,10 @@ export const FOES = {
   echo:    { name: 'yourself', model: 'mirror', boss: 1, hp: 430, r: .5, sp: 5.2 },
   talos:   { name: 'Talos', title: 'Talos, who ran hot', sub: 'Bronze all the way through, but for one vein.', boss: 1, hp: 820, r: 1.3, sp: 2.5 },
   lords:   { name: 'One Death and Seven Death', title: 'One Death and Seven Death', sub: 'They enjoy a joke.', model: 'lord', boss: 1, hp: 1500, r: .95, sp: 4 },
+  ariadne: { name: 'Ariadne', title: 'Ariadne, who held the thread', sub: 'She was the one left behind.', boss: 1, hp: 1150, r: 1, sp: 3.6 },
+  macaw:   { name: 'Vucub Caquix', title: 'Vucub Caquix, who said he was the sun', sub: 'It was still dark then, so who could argue?', boss: 1, hp: 2000, r: 1.15, sp: 4.6, fly: 1 },
+  ferryman: { name: 'The Ferryman', title: 'The Ferryman, who faces backward', sub: 'He asks for your name. He already knows it.', boss: 1, hp: 3700, r: 1.25, sp: 3.4 },
+  queen:   { name: 'Ereshkigal', title: 'Ereshkigal, queen of the Great Below', sub: 'Seven gates. She keeps something at each one.', boss: 1, hp: 3800, r: 1.15, sp: 3.4 },
   ammit:   { name: 'Ammit', title: 'Ammit, who eats the heart', sub: 'She eats what the scales reject.', boss: 1, hp: 2900, r: 1.35, sp: 4.6 },
   apep:    { name: 'Apep', title: 'Apep, who swallows the light', sub: 'It swallows the light.', boss: 1, hp: 2900, r: 1.05, sp: 6.2 },
 };
@@ -88,6 +92,7 @@ export const LANTERNS = [
   { id: 'bone', name: 'Bone Lantern', d: 'Four flames. Your Trance never drops below ×3, so you always hit harder and reach further.', need: 'Reach Xibalba', hp: 4 },
   { id: 'spool', name: 'Spool of Thread', d: 'Five flames. You start with one gift.', need: 'Find six inscriptions', hp: 5 },
   { id: 'sun', name: 'Sun Disk', d: 'Five flames. Your Flare starts full and fills twice as fast.', need: 'Reach the bottom', hp: 5 },
+  { id: 'gates', name: 'Seven Gates', d: 'Five flames. Every altar offers four gifts instead of three.', need: 'She will give it to you', hp: 5 },
 ];
 
 // Inscriptions are found in order and kept forever, so every run moves the mystery forward.

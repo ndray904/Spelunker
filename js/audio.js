@@ -41,6 +41,7 @@ function tick() {
 const T = () => ac ? ac.currentTime : 0;
 export const sfx = {
   bird: () => { const t = T(), f = 1900 + Math.random() * 1500, n = 2 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) tone(t + i * .11, f * (1 + (i % 2) * .16), .08, .045, 'sine', f * (.86 + Math.random() * .4)); },
+  string: () => { const t = T(); tone(t, 880, .3, .16, 'sawtooth', 640); tone(t, 1330, .2, .08, 'triangle', 1180); },
   clang: () => { const t = T(); [1180, 1790, 2630].forEach((f, i) => tone(t, f, .22 - i * .04, .1, 'triangle', f * .97)); noise(t, .05, .25, 5200, 2); }, wood: () => { const t = T(); tone(t, 420, .09, .5, 'square', 210); tone(t + .1, 340, .1, .45, 'square', 170); noise(t, .06, .4, 1100, 3); },
   swing: n => noise(T(), .12, .3, 900 + n * 350, 1.4, 'bandpass', 3200),
   hit: (n, big) => { const t = T(); noise(t, .09, big ? .75 : .5, 1500, .7, 'bandpass', 300); tone(t, big ? 170 : 240, .13, .5, 'square', 55); tone(t, hz(72 + ACTS[A.act].scale[n % 7] + 12 * (n / 7 % 2 | 0)), .16, .16); },

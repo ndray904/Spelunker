@@ -24,13 +24,15 @@ Then go to http://localhost:8000. There is no build step. You need an internet c
 
 ## Bosses
 
-Each world ends with one of two bosses. The second one in each world starts appearing after your first win, and a boss you have not met yet comes first. Everyone playing the same Daily Run gets the same three.
+Each world ends with one of three bosses. The original three come first. After your first win, any you have not met yet come next, and then it is random. Everyone playing the same Daily Run gets the same three.
 
-| World | First boss | Second boss |
-|---|---|---|
-| The Labyrinth | Asterion | Talos |
-| Xibalba | Camazotz | One Death and Seven Death |
-| The Duat | Apep | Ammit |
+| World | Bosses |
+|---|---|
+| The Labyrinth | Asterion, Talos, Ariadne |
+| Xibalba | Camazotz, One Death and Seven Death, Vucub Caquix |
+| The Duat | Apep, Ammit, the Ferryman |
+
+In every fight, red means danger and blue light means safe.
 
 ## The Ascent
 
