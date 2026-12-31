@@ -45,6 +45,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 @media(max-height:480px){#mode{min-height:0;margin:0;padding:4px 14px}#dots{display:none}}
 #vs{display:grid;gap:7px;width:min(400px,92vw);margin:0 auto 6px}#vs>div:not(.two){display:grid;grid-template-columns:repeat(3,1fr);gap:4px 6px}#vs>.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}#vs>.one{display:block!important}#vs .two>div,#vs .one>div{display:grid;gap:4px}#vs button:disabled{opacity:.45}#vs h3{grid-column:1/-1;margin:0;font:600 17px/1.1 Grenze,Georgia,serif;color:#ffc93a;text-shadow:0 1px 5px #000,0 0 3px #000}#vs button{background:#2c1850;color:#f8ecd2;padding:6px 8px;min-height:58px;text-align:center}#vs b{display:block;font:700 19px/1 "Grenze Gotisch",Georgia,serif}#vs span{font-size:15px;color:#cfc3ea}#vs button:focus-visible{outline:3px solid #ffc93a}
 
+#title .row{display:flex;flex-wrap:nowrap;gap:0 4px}#title .row .sub{padding-inline:11px;white-space:nowrap}#dots i.new{box-shadow:0 0 0 2px #ffd257,0 0 9px 2px #ffd257}
 #keys{font-size:15px;color:var(--dim);text-shadow:0 1px 5px #000;margin:4px 0 0}
 </style>
 <section id="title" class="layer">
@@ -55,7 +56,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
     <div id="cab"><button id="mL" aria-label="Previous mode"></button><button class="main" id="go">Go down</button><button id="mR" aria-label="Next mode"></button></div>
     <div id="dots" hidden></div>
     <button class="sub" id="climb" hidden>The Ascent</button>
-    <div class="row"><button class="sub" id="how">How to Play</button><button class="sub" id="daily">Daily Run</button><button class="sub" id="found">Inscriptions</button><button class="sub" id="opts">Settings</button></div>
+    <div class="row"><button class="sub" id="how">How to Play</button><button class="sub" id="found">Inscriptions</button><button class="sub" id="opts">Settings</button></div>
     <p id="keys">Loading the cave…</p>
   </div>
 </section>

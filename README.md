@@ -45,6 +45,7 @@ Use the arrows on either side of the main button on the title screen. Each mode 
 | Mode | Opens | What it is |
 |---|---|---|
 | Descent | Always | The regular run |
+| Daily Run | After finding all twelve inscriptions | One shared descent with a new twist each day, and one scored attempt |
 | The Hoard | After a full Ascent | Fifty waves in one shifting room, with gold to spend, a boss every fifth wave, and the option to keep going |
 | Practice | After you meet a boss | Fight any boss you have met, with a fresh set of gifts. It never changes your scores |
 
