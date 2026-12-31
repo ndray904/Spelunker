@@ -38,6 +38,16 @@ In every fight, red means danger and blue light means safe.
 
 An epilogue. Each time you say your name at the bottom of a regular run, you earn one climb back up, carrying up to seven gifts from that run. You leave a gift at each gate, learn a new move, and carve the inscriptions. Your climb is saved at the start of every floor. The gifts you leave wait on the first altars of your next descent, at the level you left them. Daily Runs end at the bottom.
 
+## Modes
+
+Use the arrows on either side of the main button on the title screen. Each mode appears once it is open.
+
+| Mode | Opens | What it is |
+|---|---|---|
+| Descent | Always | The regular run |
+| The Hoard | After a full Ascent | Fifty waves in one shifting room, with gold to spend, a boss every fifth wave, and the option to keep going |
+| Practice | After you meet a boss | Fight any boss you have met, with a fresh set of gifts. It never changes your scores |
+
 ## Files
 
 | File | What it holds |

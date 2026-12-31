@@ -101,6 +101,10 @@ function build(r, depth, kind, roles, size) {
   return { w, h, grid, rooms, kind, depth };
 }
 
+// The Hoard: one big room with cut corners. Columns come and go, so it starts empty
+export function genHoard() { const w = 41, h = 41, c = 20, hw = 10, grid = new Uint8Array(w * h); for (let y = -hw; y <= hw; y++) for (let x = -hw; x <= hw; x++) if (Math.abs(x) + Math.abs(y) <= 15) grid[(c + y) * w + c + x] = 1;
+  return { w, h, grid, steps: [], kind: 'hoard', depth: 0, rooms: [{ id: 0, gx: 0, gy: 0, links: [], doors: [], type: 'hoard', shape: 'round', x: c, y: c, hw, hh: hw, dist: 0, state: 2 }] }; }
+
 export function valid(f) {
   const { w, h, grid, rooms } = f, seen = new Uint8Array(w * h), st = [rooms[0].y * w + rooms[0].x];
   if (f.kind === 'floor' && rooms.length < 7) return false;

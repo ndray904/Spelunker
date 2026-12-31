@@ -38,13 +38,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 .row{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
 @media(max-height:480px){#title h1{font-size:64px;margin:0}#lan span{min-height:0}#lan{margin:0}#keys{display:none}}
 #title .row{display:grid;grid-template-columns:repeat(2,auto);gap:0 18px}@media(min-width:600px){#title .row{display:flex}}
+#cab{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}#cab .main{min-width:216px;padding-inline:20px}
+#mL,#mR{flex:none;width:60px;height:54px;background:var(--c);background-clip:content-box;padding:7px 14px;clip-path:polygon(calc(100% - 14px) 7px,calc(100% - 14px) calc(100% - 7px),14px 50%)}#mR{clip-path:polygon(14px 7px,14px calc(100% - 7px),calc(100% - 14px) 50%)}#mL:active{transform:translateX(-4px)}#mR:active{transform:translateX(4px)}#mL:focus-visible,#mR:focus-visible{background:var(--bone);background-clip:content-box}
+.one>#mL,.one>#mR{display:none}#dots{display:flex;gap:9px;margin:5px 0 1px}#dots[hidden]{display:none}#dots i{width:9px;height:9px;transform:rotate(45deg);background:#0a0612c9;box-shadow:0 0 0 1.5px var(--bone)}#dots i.on{background:var(--bone)}
+#mode{width:100%;margin-bottom:8px;background:#0a0612c9;padding:8px 18px;min-height:80px}#mode b{display:block;font:700 28px/1.1 "Grenze Gotisch",Georgia,serif}#mode span{font-size:17px;line-height:1.25;color:var(--dim)}#mode[hidden],#lan[hidden]{display:none}
+@media(max-height:480px){#mode{min-height:0;margin:0;padding:4px 14px}#dots{display:none}}
+#vs{display:grid;gap:7px;width:min(400px,92vw);margin:0 auto 6px}#vs>div:not(.two){display:grid;grid-template-columns:repeat(3,1fr);gap:4px 6px}#vs>.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}#vs>.one{display:block!important}#vs .two>div,#vs .one>div{display:grid;gap:4px}#vs button:disabled{opacity:.45}#vs h3{grid-column:1/-1;margin:0;font:600 17px/1.1 Grenze,Georgia,serif;color:#ffc93a;text-shadow:0 1px 5px #000,0 0 3px #000}#vs button{background:#2c1850;color:#f8ecd2;padding:6px 8px;min-height:58px;text-align:center}#vs b{display:block;font:700 19px/1 "Grenze Gotisch",Georgia,serif}#vs span{font-size:15px;color:#cfc3ea}#vs button:focus-visible{outline:3px solid #ffc93a}
+
 #keys{font-size:15px;color:var(--dim);text-shadow:0 1px 5px #000;margin:4px 0 0}
 </style>
 <section id="title" class="layer">
   <h1>Spelunker</h1>
   <div class="foot">
     <div id="lan"><button id="lanP" aria-label="Previous lantern">‹</button><div><b id="lanN"></b><span id="lanD"></span></div><button id="lanX" aria-label="Next lantern">›</button></div>
-    <button class="main" id="go">Go down</button>
+    <div id="mode" hidden><b></b><span></span></div>
+    <div id="cab"><button id="mL" aria-label="Previous mode"></button><button class="main" id="go">Go down</button><button id="mR" aria-label="Next mode"></button></div>
+    <div id="dots" hidden></div>
     <button class="sub" id="climb" hidden>The Ascent</button>
     <div class="row"><button class="sub" id="how">How to Play</button><button class="sub" id="daily">Daily Run</button><button class="sub" id="found">Inscriptions</button><button class="sub" id="opts">Settings</button></div>
     <p id="keys">Loading the cave…</p>
@@ -62,6 +71,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 #trb{position:relative}#trb::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0000 0 calc(20% - 2px),#0a0612 calc(20% - 2px) 20%)}
 #trn{display:flex;justify-content:space-between;gap:10px;font:700 19px/1.2 "Grenze Gotisch",Georgia,serif;text-shadow:0 1px 4px #000;margin-top:2px}#trn b{color:#ffd257}#prk{font-size:16px;line-height:1.1;text-shadow:0 1px 4px #000}
 #map{right:calc(58px + var(--r));top:calc(10px + var(--t));width:112px;height:92px}
+@media(max-height:480px){.hoard #tip{bottom:calc(62px + var(--bt))!important}}
+#wv{display:none;right:calc(60px + var(--r));top:calc(8px + var(--t));text-align:right;font:700 27px/1 "Grenze Gotisch",Georgia,serif;text-shadow:0 1px 5px #000,0 0 3px #000}.hoard #wv{display:block}.hoard #map{display:none}#wv b{display:flex;gap:7px;justify-content:flex-end;align-items:center;color:#ffd257;font-size:24px;margin-top:5px}#wv i{width:14px;height:14px;border-radius:50%;background:#ffc93a;box-shadow:inset 0 0 0 3px #a86a10}#wv small{display:block;font:500 16px/1.2 Grenze,Georgia,serif;color:#e4d9ec;margin-top:4px}
+.gift:disabled{opacity:.5;cursor:default}.set:disabled{opacity:.5;cursor:default}.cost{color:#ffd257;font-weight:700}
 #pause{right:calc(6px + var(--r));top:calc(6px + var(--t));width:46px;height:46px;pointer-events:auto}
 #pause svg{width:22px;fill:var(--bone)}
 #boss{left:50%;transform:translateX(-50%);top:calc(98px + var(--t));width:min(86vw,560px);text-align:center;font:700 21px/1.2 "Grenze Gotisch",Georgia,serif;text-shadow:0 1px 5px #000}
@@ -100,6 +112,7 @@ body:not(.touch) #tip{bottom:calc(60px + var(--bt))}
   <div id="hp"></div>
   <div id="tr"><div id="trb"><i></i></div><div id="trn"></div><div id="prk"></div></div>
   <canvas id="map" width="336" height="276"></canvas>
+  <div id="wv"><span></span><b><i></i><em style="font-style:normal"></em></b><small></small></div>
   <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>
   <div id="boss" hidden><span></span><div><i></i></div></div>
   <div id="say"><h2></h2><p></p></div>

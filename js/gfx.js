@@ -13,7 +13,7 @@ const NR = 6, NL = 6;
 export const U = {
   uT: { value: 0 }, uTrance: { value: 0 }, uP: { value: new THREE.Vector3() }, uLamp: { value: 7 },
   uA: { value: C(ACTS[0].cols[0]) }, uB: { value: C(ACTS[0].cols[1]) }, uC: { value: C(ACTS[0].cols[2]) },
-  uAct: { value: 0 }, uCell: { value: new THREE.Vector2(20, 18) }, uWarp: { value: 0 }, uDay: { value: 0 }, uCalm: { value: 1 }, uDetail: { value: 1 },
+  uAct: { value: 0 }, uPat: { value: 0 }, uNext: { value: 0 }, uMelt: { value: 0 }, uMid: { value: new THREE.Vector2() }, uCell: { value: new THREE.Vector2(20, 18) }, uWarp: { value: 0 }, uDay: { value: 0 }, uCalm: { value: 1 }, uDetail: { value: 1 },
   uRip: { value: Array.from({ length: NR }, () => new THREE.Vector4(0, 0, 99, 0)) },
   uLt: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, 0, 0, 0)) },
   uLc: { value: Array.from({ length: NL }, () => new THREE.Color()) },
@@ -28,7 +28,7 @@ export function buildStairs() { const g = new THREE.Group(), gm = new THREE.BoxG
 export function buildBeam() { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.1, 14, 24, 1, true).translate(0, 7, 0), new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying float vY; varying vec3 vN,vV; void main(){ vY=uv.y; vec4 p=modelViewMatrix*vec4(position,1.); vN=normalMatrix*normal; vV=-p.xyz; gl_Position=projectionMatrix*p; }', fragmentShader: 'precision highp float; uniform float uT; varying float vY; varying vec3 vN,vV; void main(){ float f=pow(abs(dot(normalize(vN),normalize(vV))),1.5); gl_FragColor=vec4(vec3(1.,.86,.6)*f*(1.-vY)*(.5+.06*sin(uT*2.)),1.); }', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.frustumCulled = false; return m; }
 let ripI = 0;
 export const ripple = (x, z, s = 1) => U.uRip.value[ripI++ % NR].set(x, z, 0, s);
-export function setAct(i) { ['uA', 'uB', 'uC'].forEach((k, j) => U[k].value.set(ACTS[i].cols[j])); U.uAct.value = i; }
+export function setAct(i) { ['uA', 'uB', 'uC'].forEach((k, j) => U[k].value.set(ACTS[i].cols[j])); U.uAct.value = U.uPat.value = i; U.uMelt.value = 0; }
 
 const COMMON = /* glsl */`
 precision highp float;
@@ -50,7 +50,7 @@ export const ADD = { transparent: true, depthWrite: false, blending: THREE.Addit
 
 /* ---------- cave ---------- */
 const FLOOR_FS = /* glsl */`
-uniform sampler2D uMap; uniform vec2 uSize; varying vec3 vW;
+uniform sampler2D uMap; uniform vec2 uSize,uMid; uniform float uPat,uNext,uMelt; varying vec3 vW;
 // each returns x: line, y: palette index, z: fill
 vec3 maze(vec2 q){ float r=length(q)*.95, n=floor(r), f=fract(r), a=atan(q.y,q.x)/6.2832+.5; // closed rings, joined by drifting walls
   float turn=h1(n+3.)+uT*.012*(mod(n,2.)*2.-1.), g=abs(fract(a-turn+.5)-.5)*6.2832*(n+.5);
@@ -70,7 +70,10 @@ void main(){
   float R=rip(p), amp=(.2+uWarp*.42)*uCalm;
   vec2 w=vec2(sin(p.y*.75+uT*.6)+sin(p.y*1.7-uT*.4+p.x*.5),cos(p.x*.7-uT*.5)+cos(p.x*1.5+uT*.33-p.y*.6))*.4*amp;
   vec2 pw=p+w-ripV(p)*.3, q=mod(pw-5.,uCell)-uCell*.5;
-  vec3 k=uAct<.5?maze(q):uAct<1.5?fret(q):plume(q);
+  float A=uPat, melt=0.; // the next pattern spreads out from uMid. Pattern 3 is all three worlds running into each other
+  if(uMelt>0.){ vec2 e=p-uMid; float an=atan(e.y,e.x), fr=uMelt*27.-length(e)+sin(an*5.+uT)*.9+sin(an*11.-uT*2.)*.4; if(fr>0.) A=uNext; melt=exp(-fr*fr*1.6)*step(uMelt,.999); }
+  if(A>2.5){ float n=sin(p.x*.31+uT*.13)+sin(p.y*.27-uT*.1+p.x*.12)+sin((p.x-p.y)*.17+uT*.07); A=mod(floor(n*.95+3.),3.); }
+  vec3 k=A<.5?maze(q):A<1.5?fret(q):plume(q);
   float L=lamp(vW), ao=smoothstep(.35,.95,m.r);
   vec3 c=cyc(k.y+uWarp*.2*sin(length(q)*.4-uT*.8));
   vec3 stone=mix(vec3(.018,.016,.03),c*.07,.6)*(1.+k.z*.55);
@@ -80,7 +83,7 @@ void main(){
     stone*=(.76+t*.5)*(.5+.5*seam)*(1.-crack*.6)*(.86+grit*.28)*(1.+lip*.9); k.x*=.86+.14*seam; }
   vec3 col=stone*(.25+L*2.4)+c*k.x*(m.g*.07+L*(.34+uTrance*.5));
   col+=c*R*(.35+k.x*1.3)+glows(vW)*(.05+k.x*.4+.06*k.z);
-  col+=vec3(1.,.78,.45)*L*L*.035;
+  col+=vec3(1.,.78,.45)*L*L*.035+c*melt*1.5;
   gl_FragColor=vec4(col*ao*(.12+.88*m.g),1.);
 }`;
 const COL_VS = /* glsl */`
